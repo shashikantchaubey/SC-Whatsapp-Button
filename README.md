@@ -55,7 +55,7 @@ Plans are defined in the Partner Dashboard, not in code:
 2. Add plan **Premium**: **$5 / 30 days**, **7-day free trial**. Add an **annual** option at **$48 / year**. Also add a **Free** plan (billing: Free).
 3. Copy your **app handle** (the slug in your App Store URL) into `SHOPIFY_APP_HANDLE`.
 
-The app has no plans page of its own: the Upgrade button links to Shopify's hosted plan picker (`/charges/<handle>/pricing_plans`). `APP_SUBSCRIPTIONS_UPDATE` keeps the metafield's `plan` in sync, and a fresh `activeSubscriptions` check runs on every settings load and save.
+The app has no plans page of its own: the **Plans** menu item and the Upgrade button open Shopify's hosted plan picker (`/charges/<handle>/pricing_plans`). `APP_SUBSCRIPTIONS_UPDATE` keeps the metafield's `plan` in sync, and a fresh `activeSubscriptions` check runs on every settings load and save.
 
 ## Deploy on Netlify (free) + Neon
 
