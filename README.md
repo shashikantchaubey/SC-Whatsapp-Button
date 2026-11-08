@@ -109,3 +109,4 @@ The app uses Postgres on [Neon](https://neon.com) (free plan available). `prisma
 ## Known limitations
 - The brand-green icon (`#25D366`) with a white glyph is below 3:1 contrast; the White, Outline and Dark styles pass.
 - Flags in the admin load from flagcdn.com. Bundle them locally if you want zero third-party requests.
+"# SC-Whatsapp-Button" 
