@@ -5,8 +5,8 @@
  * Dashboard (App > Distribution > Managed pricing). Keep these numbers in
  * sync with it; they are display-only.
  */
-export const PREMIUM_MONTHLY = 2; // USD / month
-export const PREMIUM_YEARLY = 19.2; // USD / year (~20% off 12 x $2)
+export const PREMIUM_MONTHLY = 5; // USD / month
+export const PREMIUM_YEARLY = 48; // USD / year (20% off 12 x $5)
 export const TRIAL_DAYS = 7;
 
 export const FREE_FEATURES = [

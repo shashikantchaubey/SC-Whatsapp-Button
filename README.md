@@ -4,7 +4,7 @@ Adds a WhatsApp chat button to a store via a **theme app embed** (no ScriptTags)
 Merchants enter a phone number, switch the embed on, and they're done.
 
 - **Free:** number, 6 icon styles, preset message, separate desktop/mobile positions, size, label, live preview.
-- **Premium ($2/month, 7-day trial, ~20% off yearly):** Smart Messages — `{product_name}`, `{price}`, `{product_url}`, `{variant}`, `{cart_total}`, a message for non-product pages, and per-language messages.
+- **Premium ($5/month, 7-day trial, ~20% off yearly):** Smart Messages — `{product_name}`, `{price}`, `{product_url}`, `{variant}`, `{cart_total}`, a message for non-product pages, and per-language messages.
 
 Stack: React Router v7 (Shopify's current app template), Polaris web components, Prisma + Neon Postgres, Admin GraphQL.
 
@@ -52,7 +52,7 @@ npm run dev              # shopify app dev
 Plans are defined in the Partner Dashboard, not in code:
 
 1. Partner Dashboard > your app > **Distribution** > **Pricing** > choose **Managed pricing**.
-2. Add plan **Premium**: **$2 / 30 days**, **7-day free trial**. Add an **annual** option at **$19.20 / year**. (Keep `app/lib/plans.js` in sync; it is display-only.) The Free plan needs no entry.
+2. Add plan **Premium**: **$5 / 30 days**, **7-day free trial**. Add an **annual** option at **$48 / year**. (Keep `app/lib/plans.js` in sync; it is display-only.) The Free plan needs no entry.
 3. Copy your **app handle** (the slug in your App Store URL) into `SHOPIFY_APP_HANDLE`.
 
 The Plans page links to Shopify's hosted plan picker (`/charges/<handle>/pricing_plans`). `APP_SUBSCRIPTIONS_UPDATE` keeps the metafield's `plan` in sync, and a fresh `activeSubscriptions` check runs on every settings load and save.
