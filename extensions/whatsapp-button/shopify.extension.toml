@@ -1,0 +1,7 @@
+api_version = "2026-07"
+
+[[extensions]]
+type = "theme"
+name = "WhatsApp Button"
+handle = "whatsapp-button"
+uid = "491f1cb9-bcae-c4c8-f12e-eb1e7dfc47f248620751"

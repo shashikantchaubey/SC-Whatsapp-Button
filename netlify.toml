@@ -1,0 +1,21 @@
+# Netlify build + runtime config.
+# Secrets (SHOPIFY_API_SECRET, DATABASE_URL, ...) are NOT set here: set them in
+# the Netlify UI/CLI so functions can read them at runtime. See README.
+
+[build]
+  # Generate the Prisma client, apply pending migrations (direct Neon URL), then build.
+  command = "npx prisma generate && npx prisma migrate deploy && npm run build"
+  publish = "build/client"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[functions]
+  node_bundler = "esbuild"
+  # Prisma loads its query engine + schema from disk at runtime.
+  external_node_modules = ["@prisma/client", "prisma"]
+  included_files = [
+    "node_modules/.prisma/client/**",
+    "node_modules/@prisma/client/**",
+    "prisma/schema.prisma"
+  ]

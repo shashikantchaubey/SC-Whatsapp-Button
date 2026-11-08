@@ -1,0 +1,178 @@
+{%- comment -%}
+  WhatsApp chat button — App Embed (target: body).
+
+  All merchant settings come from ONE app-data metafield
+  (whatsapp_button.settings), so the storefront makes zero API calls.
+
+  Free plan: this file renders a complete, working link (no JavaScript needed).
+  Premium:   whatsapp-button.js is loaded to resolve {variables} and pick the
+             message for the visitor's language at click time.
+{%- endcomment -%}
+
+{%- liquid
+  assign cfg = app.metafields.whatsapp_button.settings.value
+  assign number = cfg.waNumber | strip
+
+  # Fail silently: nothing renders without settings, a number, or when disabled.
+  assign show = false
+  if cfg != blank and cfg.enabled == true and number != blank
+    assign show = true
+  endif
+
+  assign is_premium = false
+  if cfg.plan == 'premium'
+    assign is_premium = true
+  endif
+
+  # ---- Message (free-plan / no-JS fallback): strip {variables} ----
+  assign message = cfg.message | default: ''
+  assign raw_message = message
+  assign vars = 'product_name,price,product_url,variant,cart_total' | split: ','
+  for v in vars
+    assign token = '{' | append: v | append: '}'
+    assign message = message | replace: token, ''
+  endfor
+  assign message = message | strip
+
+  assign wa_url = 'https://wa.me/' | append: number
+  if message != blank
+    assign encoded = message | url_encode | replace: '+', '%20'
+    assign wa_url = wa_url | append: '?text=' | append: encoded
+  endif
+
+  # ---- Position per device (defaults: 20px / 20px) ----
+  assign d = cfg.position.desktop
+  assign m = cfg.position.mobile
+  assign d_side = 'r'
+  if d.preset == 'bottom-left'
+    assign d_side = 'l'
+  endif
+  assign m_side = 'r'
+  if m.preset == 'bottom-left'
+    assign m_side = 'l'
+  endif
+  assign d_bottom = 20
+  assign d_off = 20
+  if d.custom == true
+    assign d_bottom = d.bottom | default: 20
+    assign d_off = d.side | default: 20
+  endif
+  assign m_bottom = 20
+  assign m_off = 20
+  if m.custom == true
+    assign m_bottom = m.bottom | default: 20
+    assign m_off = m.side | default: 20
+  endif
+
+  assign icon = cfg.icon | default: 'classic'
+  assign size = cfg.size | default: 'medium'
+  assign label = cfg.label | strip
+  # Premium: per-language button text (primary language uses the main label).
+  if is_premium
+    assign loc = request.locale.iso_code
+    assign tr = cfg.translations[loc]
+    if loc != cfg.primaryLocale and tr.label != blank
+      assign label = tr.label | strip
+    endif
+  endif
+  assign aria = label
+  if label == blank
+    assign aria = 'aria_label' | t
+  endif
+-%}
+
+{%- if show -%}
+
+{{ 'whatsapp-button.css' | asset_url | stylesheet_tag }}
+
+<a
+  id="wa-chat-button"
+  class="wa-btn wa--{{ icon | handle }} wa--{{ size | handle }} wa--d{{ d_side }} wa--m{{ m_side }}
+    {%- unless cfg.showDesktop != false %} wa--hide-desktop{% endunless -%}
+    {%- unless cfg.showMobile != false %} wa--hide-mobile{% endunless -%}
+    {%- if label != blank %} wa--has-label{% endif %}"
+  style="--wa-d-bottom:{{ d_bottom | plus: 0 }}px;--wa-d-side:{{ d_off | plus: 0 }}px;--wa-m-bottom:{{ m_bottom | plus: 0 }}px;--wa-m-side:{{ m_off | plus: 0 }}px;--wa-extra:{{ block.settings.extra_bottom | default: 0 }}px;--wa-z:{{ block.settings.z_index | default: 999 }};"
+  href="{{ wa_url }}"
+  target="_blank"
+  rel="noopener noreferrer"
+  aria-label="{{ aria | escape }} {{ 'opens_new_tab' | t }}"
+  data-wa-number="{{ number | escape }}"
+  data-wa-locale="{{ request.locale.iso_code | escape }}"
+  data-wa-plan="{% if is_premium %}premium{% else %}free{% endif %}"
+  {%- if is_premium %}
+  data-wa-message="{{ raw_message | escape }}"
+  data-wa-fallback="{{ cfg.fallbackMessage | escape }}"
+  data-wa-primary="{{ cfg.primaryLocale | default: 'en' | escape }}"
+  {%- endif %}
+>
+  {%- render 'wa-icon' -%}
+  {%- if label != blank -%}
+    <span class="wa-btn__label">{{ label | escape }}</span>
+  {%- endif -%}
+</a>
+
+{%- if is_premium -%}
+  {%- comment -%} Premium data for Smart Messages, read by the script below. {%- endcomment -%}
+  <script type="application/json" id="wa-chat-data">
+    {{ cfg | json }}
+  </script>
+  {%- if product -%}
+    {%- comment -%} Product context. The active variant is read live at click time. {%- endcomment -%}
+    <script type="application/json" id="wa-product-data">
+      {
+        "title": {{ product.title | json }},
+        "url": {{ product.url | prepend: request.origin | json }},
+        "selected": {{ product.selected_or_first_available_variant.id | json }},
+        "variants": [
+          {%- for v in product.variants limit: 250 -%}
+            {"id": {{ v.id }}, "title": {{ v.title | json }}, "price": {{ v.price | money | json }}}{% unless forloop.last %},{% endunless %}
+          {%- endfor -%}
+        ]
+      }
+    </script>
+  {%- endif -%}
+  <script type="application/json" id="wa-shop-data">
+    { "moneyFormat": {{ shop.money_format | json }}, "currency": {{ shop.currency | json }} }
+  </script>
+  <script src="{{ 'whatsapp-button.js' | asset_url }}" defer></script>
+{%- endif -%}
+
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "WhatsApp Chat Button",
+  "target": "body",
+  "settings": [
+    {
+      "type": "header",
+      "content": "Button is configured in the app"
+    },
+    {
+      "type": "paragraph",
+      "content": "Number, icon, message and position are managed in the WhatsApp Chat Button app. The options below only adjust how it sits in this theme."
+    },
+    {
+      "type": "range",
+      "id": "extra_bottom",
+      "label": "Extra space from bottom",
+      "info": "Lift the button to avoid overlapping a cookie banner or back-to-top button.",
+      "min": 0,
+      "max": 200,
+      "step": 2,
+      "unit": "px",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "z_index",
+      "label": "Layer (z-index)",
+      "info": "Raise this if another element covers the button.",
+      "min": 0,
+      "max": 2000,
+      "step": 20,
+      "default": 1000
+    }
+  ]
+}
+{% endschema %}

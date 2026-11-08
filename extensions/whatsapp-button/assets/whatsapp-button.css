@@ -1,0 +1,100 @@
+/* WhatsApp chat button. Visual values mirror app/lib/icons.js (admin preview). */
+
+.wa-btn {
+  --wa-size: 56px;
+  --wa-bg: #25d366;
+  --wa-fg: #fff;
+  --wa-border: none;
+  --wa-radius: 50%;
+  position: fixed;
+  z-index: var(--wa-z, 999);
+  bottom: calc(var(--wa-d-bottom, 20px) + var(--wa-extra, 0px) + env(safe-area-inset-bottom, 0px));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-sizing: border-box;
+  height: var(--wa-size);
+  min-width: var(--wa-size);
+  padding: 0;
+  background: var(--wa-bg);
+  color: var(--wa-fg);
+  border: var(--wa-border);
+  border-radius: var(--wa-radius);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  font: 600 calc(var(--wa-size) / 4) / 1 system-ui, -apple-system, "Segoe UI", sans-serif;
+  text-decoration: none;
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+  animation: wa-fade-in 0.4s ease-out both;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+/* ---- Sizes ---- */
+.wa--small { --wa-size: 48px; }
+.wa--medium { --wa-size: 56px; }
+.wa--large { --wa-size: 64px; }
+
+/* ---- Icon styles ---- */
+.wa--rounded { --wa-radius: 16px; }
+.wa--outline { --wa-bg: #fff; --wa-fg: #25d366; --wa-border: 2px solid #25d366; }
+.wa--white { --wa-bg: #fff; --wa-fg: #128c7e; --wa-border: 1px solid #e1e3e5; }
+.wa--dark { --wa-bg: #1f2933; --wa-fg: #fff; }
+.wa--minimal { --wa-bg: transparent; --wa-fg: #25d366; --wa-radius: 0; box-shadow: none; }
+.wa--minimal .wa-btn__icon { width: var(--wa-size); height: var(--wa-size); }
+
+.wa-btn__icon {
+  width: calc(var(--wa-size) * 0.55);
+  height: calc(var(--wa-size) * 0.55);
+  flex: none;
+}
+
+/* With a label the button becomes a pill. */
+.wa--has-label {
+  padding: 0 calc(var(--wa-size) / 4) 0 calc(var(--wa-size) / 8);
+  border-radius: calc(var(--wa-size) / 2);
+}
+.wa--minimal.wa--has-label { padding: 0; }
+
+/* ---- Desktop position (also the base for all widths) ---- */
+.wa--dr { right: var(--wa-d-side, 20px); }
+.wa--dl { left: var(--wa-d-side, 20px); }
+
+/* ---- Interaction ---- */
+@media (hover: hover) {
+  .wa-btn:hover {
+    transform: translateY(-2px) scale(1.05);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+  }
+}
+.wa-btn:focus-visible {
+  outline: 3px solid #005bd3;
+  outline-offset: 3px;
+}
+
+/* ---- Mobile (<= 749px, Dawn's breakpoint) ---- */
+@media (max-width: 749px) {
+  .wa-btn {
+    bottom: calc(var(--wa-m-bottom, 20px) + var(--wa-extra, 0px) + env(safe-area-inset-bottom, 0px));
+    left: auto;
+    right: auto;
+  }
+  .wa--mr { right: var(--wa-m-side, 20px); }
+  .wa--ml { left: var(--wa-m-side, 20px); }
+  .wa--hide-mobile { display: none; }
+}
+@media (min-width: 750px) {
+  .wa--hide-desktop { display: none; }
+}
+
+@keyframes wa-fade-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wa-btn { animation: none; transition: none; }
+  .wa-btn:hover { transform: none; }
+}
+@media print {
+  .wa-btn { display: none; }
+}
