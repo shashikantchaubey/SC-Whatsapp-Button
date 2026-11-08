@@ -490,6 +490,23 @@ export default function Settings() {
         <WhatsAppPreview settings={form} device={device} onDeviceChange={setDevice} />
       </s-section>
 
+      {/* Plan: Shopify hosts the plan page; this is the way to upgrade, downgrade or cancel */}
+      <s-section slot="aside" heading="Your plan">
+        <s-stack direction="block" gap="base">
+          <s-text>
+            {locked
+              ? "You're on the free plan."
+              : "You're on the Premium plan. Smart Messages are unlocked."}
+          </s-text>
+          {upgradeUrl && (
+            <s-box>
+              <s-button href={upgradeUrl} target="_top">
+                {locked ? "Upgrade plan" : "Change or cancel plan"}
+              </s-button>
+            </s-box>
+          )}
+        </s-stack>
+      </s-section>
     </s-page>
   );
 }

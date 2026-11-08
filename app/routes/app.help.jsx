@@ -28,6 +28,10 @@ const FAQ = [
     "On Premium you can add the product name, price, variant, link or cart total to your message. Customers' WhatsApp opens with the details of the product they were looking at.",
   ],
   [
+    "How do I change or cancel my plan?",
+    "On the Settings page, use the Your plan card and click Upgrade plan or Change or cancel plan. Shopify's plan page opens, where you can switch plans or go back to the free plan. Charges appear on your regular Shopify invoice.",
+  ],
+  [
     "What happens if I cancel Premium?",
     "Nothing breaks. The button keeps working with your main message. Variables are removed, and your Premium settings are kept in case you come back.",
   ],
