@@ -17,7 +17,7 @@ Stack: React Router v7 (Shopify's current app template), Polaris web components,
 | Plan lookup + Managed Pricing link | `app/lib/billing.server.js` |
 | Embed-enabled detection (reads `settings_data.json`) | `app/lib/theme.server.js` |
 | Settings page (+ onboarding, live preview) | `app/routes/app._index.jsx`, `app/components/*` |
-| Plans / Help pages | `app/routes/app.plans.jsx`, `app/routes/app.help.jsx` |
+| Help page | `app/routes/app.help.jsx` |
 | Webhooks | `app/routes/webhooks.*` (uninstalled, scopes_update, subscriptions_update, compliance) |
 | Storefront | `extensions/whatsapp-button/` (block, CSS, Premium-only JS, icon snippet, locales) |
 
@@ -52,10 +52,10 @@ npm run dev              # shopify app dev
 Plans are defined in the Partner Dashboard, not in code:
 
 1. Partner Dashboard > your app > **Distribution** > **Pricing** > choose **Managed pricing**.
-2. Add plan **Premium**: **$5 / 30 days**, **7-day free trial**. Add an **annual** option at **$48 / year**. (Keep `app/lib/plans.js` in sync; it is display-only.) The Free plan needs no entry.
+2. Add plan **Premium**: **$5 / 30 days**, **7-day free trial**. Add an **annual** option at **$48 / year**. Also add a **Free** plan (billing: Free).
 3. Copy your **app handle** (the slug in your App Store URL) into `SHOPIFY_APP_HANDLE`.
 
-The Plans page links to Shopify's hosted plan picker (`/charges/<handle>/pricing_plans`). `APP_SUBSCRIPTIONS_UPDATE` keeps the metafield's `plan` in sync, and a fresh `activeSubscriptions` check runs on every settings load and save.
+The app has no plans page of its own: the Upgrade button links to Shopify's hosted plan picker (`/charges/<handle>/pricing_plans`). `APP_SUBSCRIPTIONS_UPDATE` keeps the metafield's `plan` in sync, and a fresh `activeSubscriptions` check runs on every settings load and save.
 
 ## Deploy on Netlify (free) + Neon
 
@@ -96,7 +96,7 @@ The app uses Postgres on [Neon](https://neon.com) (free plan available). `prisma
 ## App Store submission checklist
 
 - [ ] Real app name, icon (1200x1200), description, screenshots (admin settings, preview, storefront), and a short demo video.
-- [ ] Managed Pricing plans created and match `app/lib/plans.js`.
+- [ ] Managed Pricing plans created (Free and Premium) with display names and features filled in.
 - [ ] Production URL set; `npm run deploy` done; app is **public** distribution.
 - [ ] Privacy policy URL and support email/URL listed; `SUPPORT_EMAIL` set.
 - [ ] Mandatory webhooks respond 200 (`customers/data_request`, `customers/redact`, `shop/redact`) and reject bad HMACs with 401. Test with `shopify app webhook trigger`.

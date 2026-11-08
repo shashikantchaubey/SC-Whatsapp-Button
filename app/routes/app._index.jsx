@@ -3,7 +3,7 @@ import { useFetcher, useLoaderData, useRevalidator } from "react-router";
 import { useAppBridge } from "@shopify/app-bridge-react";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { authenticate } from "../shopify.server";
-import { getPlan } from "../lib/billing.server";
+import { getPlan, pricingUrl } from "../lib/billing.server";
 import { isEmbedEnabled } from "../lib/theme.server";
 import { loadPublishedLocales, loadSettings, saveSettings } from "../lib/settings.server";
 import {
@@ -30,6 +30,8 @@ export const loader = async ({ request }) => {
   return {
     locales,
     embedEnabled, // true | false | null (unknown)
+    // Shopify-hosted plan picker (Managed Pricing); null if SHOPIFY_APP_HANDLE is unset.
+    upgradeUrl: pricingUrl(session.shop),
     // eslint-disable-next-line no-undef
     apiKey: process.env.SHOPIFY_API_KEY || "",
     shop: session.shop,
@@ -74,7 +76,8 @@ const POSITION_LABELS = {
 };
 
 export default function Settings() {
-  const { settings: initial, shop, apiKey, locales, embedEnabled } = useLoaderData();
+  const { settings: initial, shop, apiKey, locales, embedEnabled, upgradeUrl } =
+    useLoaderData();
   const fetcher = useFetcher();
   const dismissFetcher = useFetcher();
   const revalidator = useRevalidator();
@@ -316,9 +319,11 @@ export default function Settings() {
                 Insert the product name, price, variant, link or cart total into
                 the message, and reply in each shopper&apos;s language.
               </s-paragraph>
-              <s-button slot="secondary-actions" href="/app/plans">
-                Upgrade
-              </s-button>
+              {upgradeUrl && (
+                <s-button slot="secondary-actions" href={upgradeUrl} target="_top">
+                  Upgrade
+                </s-button>
+              )}
             </s-banner>
           )}
 

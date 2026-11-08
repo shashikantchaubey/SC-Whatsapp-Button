@@ -32,13 +32,3 @@ export function pricingUrl(shop) {
   return `https://admin.shopify.com/store/${store}/charges/${handle}/pricing_plans`;
 }
 
-/** Details of the active subscription (trial info), or null on the free plan. */
-export async function getActiveSubscription(admin) {
-  const res = await admin.graphql(PLAN_QUERY);
-  const { data } = await res.json();
-  return (
-    (data.currentAppInstallation.activeSubscriptions ?? []).find(
-      (s) => s.status === "ACTIVE",
-    ) ?? null
-  );
-}
