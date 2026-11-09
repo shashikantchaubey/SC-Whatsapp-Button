@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { MOBILE_MAX_PX, resolvePosition } from "../lib/icons";
 import { WhatsAppButtonVisual } from "./WhatsAppButtonVisual";
+import { DeviceToggle } from "./DeviceToggle";
 
 // Real-size "stage" dimensions; scaled down to fit the card so pixel offsets
 // in settings are shown 1:1 with what shoppers see.
@@ -60,22 +61,7 @@ export function WhatsAppPreview({ settings, device, onDeviceChange }) {
 
   return (
     <s-stack direction="block" gap="base">
-      <s-button-group>
-        <s-button
-          slot="secondary-actions"
-          variant={device === "desktop" ? "primary" : "secondary"}
-          onClick={() => onDeviceChange("desktop")}
-        >
-          Desktop
-        </s-button>
-        <s-button
-          slot="secondary-actions"
-          variant={device === "mobile" ? "primary" : "secondary"}
-          onClick={() => onDeviceChange("mobile")}
-        >
-          Mobile
-        </s-button>
-      </s-button-group>
+      <DeviceToggle value={device} onChange={onDeviceChange} />
 
       <div
         ref={wrapRef}

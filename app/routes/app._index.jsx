@@ -16,6 +16,7 @@ import { ICON_STYLE_DEFS } from "../lib/icons";
 import { findCountry } from "../lib/countries";
 import { CountryPicker } from "../components/CountryPicker";
 import { WhatsAppPreview } from "../components/WhatsAppPreview";
+import { DeviceToggle } from "../components/DeviceToggle";
 import { WhatsAppButtonVisual } from "../components/WhatsAppButtonVisual";
 import { SmartMessageField } from "../components/SmartMessageField";
 
@@ -401,22 +402,7 @@ export default function Settings() {
       {/* 4. Position (per device) */}
       <s-section heading="Button position">
         <s-stack direction="block" gap="base">
-          <s-button-group>
-            <s-button
-              slot="secondary-actions"
-              variant={device === "desktop" ? "primary" : "secondary"}
-              onClick={() => setDevice("desktop")}
-            >
-              Desktop
-            </s-button>
-            <s-button
-              slot="secondary-actions"
-              variant={device === "mobile" ? "primary" : "secondary"}
-              onClick={() => setDevice("mobile")}
-            >
-              Mobile
-            </s-button>
-          </s-button-group>
+          <DeviceToggle value={device} onChange={setDevice} />
 
           <s-select
             label={`Position on ${device}`}
