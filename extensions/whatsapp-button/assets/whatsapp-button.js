@@ -7,6 +7,12 @@
  * {product_name} {price} {product_url} {variant} {cart_total}, tidies the
  * text and opens wa.me. Fails silently: on any error the server-rendered
  * link (variables already stripped) keeps working.
+ *
+ * Product data comes from the Liquid block (#wa-product-data). If a theme does
+ * not expose `product` to app embeds, it falls back to Shopify's standard
+ * /products/<handle>.js endpoint, so it works on every theme.
+ *
+ * Debug: add ?wa_debug=1 to any storefront URL to show what the script sees.
  */
 (function () {
   "use strict";
@@ -26,8 +32,11 @@
 
   var cfg = readJson("wa-chat-data");
   if (!cfg) return;
-  var product = readJson("wa-product-data"); // null outside product pages
   var shop = readJson("wa-shop-data") || {};
+  var product = readJson("wa-product-data"); // null if the theme hides it from embeds
+  var productSource = product ? "liquid" : "none";
+  var productPending = null; // Promise while /products/<handle>.js is loading
+  var debugOn = /[?&]wa_debug=1(&|$)/.test(window.location.search);
 
   /** Remove leftover spaces / dangling punctuation after variables were dropped. */
   function tidy(text) {
@@ -82,6 +91,47 @@
     // Non-product pages: the dedicated fallback (primary language only).
     if (!product && cfg.fallbackMessage && isPrimaryLocale()) return cfg.fallbackMessage;
     return cfg.message || "";
+  }
+
+  // ---- Product data fallback: Shopify's Ajax product endpoint --------------
+  function priceToCents(price) {
+    var n = typeof price === "number" ? price : parseFloat(price);
+    if (isNaN(n)) return 0;
+    return n % 1 === 0 ? n : Math.round(n * 100); // integers are already cents
+  }
+
+  function productFromAjax(p) {
+    var variants = (p.variants || []).map(function (v) {
+      return { id: v.id, title: v.title, price: formatMoney(priceToCents(v.price), shop.moneyFormat) };
+    });
+    var selected = null;
+    for (var i = 0; i < (p.variants || []).length; i++) {
+      if (p.variants[i].available) { selected = p.variants[i].id; break; }
+    }
+    if (selected === null && variants[0]) selected = variants[0].id;
+    return {
+      title: p.title,
+      url: window.location.origin + "/products/" + p.handle,
+      selected: selected,
+      variants: variants
+    };
+  }
+
+  if (!product) {
+    var m = window.location.pathname.match(/^(.*\/products\/[^\/?#]+)/);
+    if (m) {
+      productPending = fetch(m[1] + ".js", { headers: { Accept: "application/json" }, credentials: "same-origin" })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (p) {
+          if (p && p.title) {
+            product = productFromAjax(p);
+            productSource = "ajax";
+          }
+          productPending = null;
+          return product;
+        })
+        .catch(function () { productPending = null; return null; });
+    }
   }
 
   /** Currently selected variant: ?variant= first, then the product form, then the default. */
@@ -145,31 +195,71 @@
     return message ? url + "?text=" + encodeURIComponent(message) : url;
   }
 
+  // ---- Debug panel (?wa_debug=1) -------------------------------------------
+  function debug(extra) {
+    if (!debugOn) return;
+    var v = currentVariant();
+    var lines = [
+      "WhatsApp button debug",
+      "plan: " + btn.getAttribute("data-wa-plan"),
+      "locale: " + (locale() || "(none)") + " | primary: " + (cfg.primaryLocale || "en"),
+      "page: " + window.location.pathname,
+      "product data: " + productSource + (productPending ? " (loading)" : ""),
+      "product: " + (product ? product.title : "(none: treated as a non-product page)"),
+      "variant: " + (v ? v.title + " / " + v.price : "(none)"),
+      "message template: " + template()
+    ].concat(extra || []);
+    var box = document.getElementById("wa-debug");
+    if (!box) {
+      box = document.createElement("pre");
+      box.id = "wa-debug";
+      box.style.cssText =
+        "position:fixed;left:8px;bottom:8px;max-width:90vw;margin:0;padding:10px 12px;background:#111;color:#9f9;" +
+        "font:12px/1.4 monospace;white-space:pre-wrap;z-index:2147483647;border-radius:6px;opacity:.95";
+      document.body.appendChild(box);
+    }
+    box.textContent = lines.join("\n");
+  }
+
+  // ---- Click ---------------------------------------------------------------
+  function finish(tab) {
+    var text = template();
+    var vals = productValues();
+    var needsCart = text.indexOf("{cart_total}") !== -1;
+    return (needsCart ? fetchCartTotal() : Promise.resolve("")).then(function (total) {
+      vals.cart_total = total;
+      var message = fill(text, vals);
+      var url = waUrl(message);
+      debug(["message sent: " + message]);
+      if (tab) {
+        try { tab.opener = null; } catch (e) { /* ignore */ }
+        tab.location.href = url;
+      } else {
+        window.location.href = url;
+      }
+    });
+  }
+
   btn.addEventListener("click", function (event) {
     try {
-      var text = template();
-      var vals = productValues();
       event.preventDefault();
-
-      if (text.indexOf("{cart_total}") === -1) {
-        window.open(waUrl(fill(text, vals)), "_blank", "noopener");
+      var needsAsync = !!productPending || template().indexOf("{cart_total}") !== -1;
+      if (!needsAsync) {
+        var vals = productValues();
+        var message = fill(template(), vals);
+        debug(["message sent: " + message]);
+        window.open(waUrl(message), "_blank", "noopener");
         return;
       }
-      // The cart needs a network call. Open the tab synchronously (so popup
-      // blockers allow it), then point it at WhatsApp once the total is known.
+      // Product or cart data still loading. Open the tab synchronously (so popup
+      // blockers allow it), then point it at WhatsApp once the data is ready.
       var tab = window.open("about:blank", "_blank");
-      fetchCartTotal().then(function (total) {
-        vals.cart_total = total;
-        var url = waUrl(fill(text, vals));
-        if (tab) {
-          tab.opener = null;
-          tab.location.href = url;
-        } else {
-          window.location.href = url;
-        }
-      });
+      Promise.resolve(productPending).then(function () { return finish(tab); });
     } catch (e) {
       /* fall through: href was already rendered by Liquid */
     }
   });
+
+  debug();
+  if (productPending) productPending.then(function () { debug(); });
 })();

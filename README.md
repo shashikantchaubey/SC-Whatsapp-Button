@@ -39,6 +39,12 @@ npm run dev              # shopify app dev
 3. Click **Enable in theme editor** (setup step 2), keep the *WhatsApp Chat Button* toggle on, and **Save** in the theme editor.
 4. Return to the app (the checklist updates when you switch back to the tab) and click **View my store**.
 
+### Two things deploy separately
+- **The app (admin pages, webhooks, billing):** deployed by Netlify when you push to `main`.
+- **The storefront button (everything in `extensions/whatsapp-button/`):** served by Shopify, **not** Netlify. After changing those files run `npm run deploy` to release a new app version, otherwise stores keep the old button code.
+
+`npm test` runs the unit tests, including an end-to-end storefront test that renders the real theme block and runs the real script.
+
 ### Test checklist
 - Free: button appears, link opens `wa.me/<number>?text=...`; no `whatsapp-button.js` request in the Network tab.
 - Mobile/desktop: resize across 749px; positions and "Show on" follow the settings.
