@@ -171,4 +171,39 @@ export function withDefaults(stored) {
   };
 }
 
+// ---- "Unsaved changes" detection ---------------------------------------------
+// Compare the form with the last saved copy by VALUE. Comparing JSON.stringify
+// output directly is wrong: after a save the server returns the same settings
+// with a different key order and without empty translations, which made the
+// page think there were still unsaved changes.
+const SERVER_ONLY_FIELDS = ["plan", "onboardingDismissed"]; // never edited in the form
+
+function sortKeys(v) {
+  if (Array.isArray(v)) return v.map(sortKeys);
+  if (v && typeof v === "object") {
+    return Object.fromEntries(
+      Object.keys(v)
+        .sort()
+        .map((k) => [k, sortKeys(v[k])]),
+    );
+  }
+  return v;
+}
+
+function canonical(settings) {
+  const o = { ...settings };
+  for (const k of SERVER_ONLY_FIELDS) delete o[k];
+  // Empty translation rows are dropped on save, so they don't count as changes.
+  o.translations = Object.fromEntries(
+    Object.entries(o.translations ?? {})
+      .filter(([, t]) => t && (t.message || t.label))
+      .map(([locale, t]) => [locale, { message: t.message || "", label: t.label || "" }]),
+  );
+  return sortKeys(o);
+}
+
+export function isDirty(form, saved) {
+  return JSON.stringify(canonical(form)) !== JSON.stringify(canonical(saved));
+}
+
 export const isPremiumField = (name) => PREMIUM_FIELDS.includes(name);

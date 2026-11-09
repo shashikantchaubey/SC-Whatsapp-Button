@@ -9,6 +9,7 @@ import { loadPublishedLocales, loadSettings, saveSettings } from "../lib/setting
 import {
   ICON_STYLES,
   LIMITS,
+  isDirty,
   sanitizeSettings,
   validatePhone,
 } from "../lib/settings";
@@ -120,10 +121,7 @@ export default function Settings() {
   }, [revalidator]);
 
   const saving = fetcher.state !== "idle";
-  const dirty = useMemo(
-    () => JSON.stringify(form) !== JSON.stringify(saved),
-    [form, saved],
-  );
+  const dirty = useMemo(() => isDirty(form, saved), [form, saved]);
 
   const set = (patch) => setForm((f) => ({ ...f, ...patch }));
   const setPos = (key, patch) =>
@@ -155,7 +153,8 @@ export default function Settings() {
   useEffect(() => {
     if (fetcher.data?.saved) {
       setSaved(fetcher.data.settings);
-      setForm((f) => ({ ...f, ...fetcher.data.settings, plan: f.plan }));
+      // Adopt exactly what the server stored, so the form and the saved copy match.
+      setForm((f) => ({ ...fetcher.data.settings, plan: f.plan }));
       shopify.toast.show("Settings saved");
     }
   }, [fetcher.data, shopify]);
