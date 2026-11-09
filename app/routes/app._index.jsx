@@ -21,12 +21,22 @@ import { SmartMessageField } from "../components/SmartMessageField";
 
 export const loader = async ({ request }) => {
   const { admin, session } = await authenticate.admin(request);
-  const [{ settings }, plan, locales, embedEnabled] = await Promise.all([
-    loadSettings(admin),
-    getPlan(admin),
-    loadPublishedLocales(admin),
-    isEmbedEnabled(admin),
-  ]);
+  const [{ installationId, settings }, plan, locales, embedEnabled] =
+    await Promise.all([
+      loadSettings(admin),
+      getPlan(admin),
+      loadPublishedLocales(admin),
+      isEmbedEnabled(admin),
+    ]);
+
+  // Self-heal: the storefront reads the plan from the stored settings, which the
+  // subscription webhook normally updates. If it is stale (missed webhook, plan
+  // changed while we were offline), correct it now so the button follows billing.
+  if (settings.plan !== plan) {
+    const error = await saveSettings(admin, installationId, { ...settings, plan });
+    if (error) console.error(`Failed to sync plan on load: ${error}`);
+  }
+
   return {
     locales,
     embedEnabled, // true | false | null (unknown)
