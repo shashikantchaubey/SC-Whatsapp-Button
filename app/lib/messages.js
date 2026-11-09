@@ -36,6 +36,11 @@ export function renderExample(template) {
   return tidy(filled);
 }
 
+/** Remove every {variable} (what the Free plan sends). */
+export function stripVariables(template) {
+  return tidy(template.replace(/{[a-z_]+}/g, ""));
+}
+
 /** Insert `token` at `pos` (or the end when the cursor is unknown). */
 export function insertAt(text, token, pos) {
   const at = typeof pos === "number" && pos >= 0 && pos <= text.length ? pos : text.length;

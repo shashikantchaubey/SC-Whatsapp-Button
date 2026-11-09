@@ -19,6 +19,7 @@ import { WhatsAppPreview } from "../components/WhatsAppPreview";
 import { DeviceToggle } from "../components/DeviceToggle";
 import { WhatsAppButtonVisual } from "../components/WhatsAppButtonVisual";
 import { SmartMessageField } from "../components/SmartMessageField";
+import { renderExample, stripVariables } from "../lib/messages";
 
 export const loader = async ({ request }) => {
   const { admin, session } = await authenticate.admin(request);
@@ -137,6 +138,12 @@ export default function Settings() {
     phoneTouched || form.phone ? validatePhone(form.countryCode, form.phone) : null;
   const serverError = fetcher.data?.error;
   const waNumber = form.countryCode + form.phone.replace(/\D/g, "");
+  // "Test this number" opens WhatsApp with your message. Premium shows a sample
+  // product in place of the variables; Free sends the message without them.
+  const testText = locked ? stripVariables(form.message) : renderExample(form.message);
+  const testUrl = `https://wa.me/${waNumber}${
+    testText ? `?text=${encodeURIComponent(testText)}` : ""
+  }`;
   const country = findCountry(form.countryCode, form.countryIso);
 
   // Contextual save bar: appears only when there are unsaved changes.
@@ -272,13 +279,20 @@ export default function Settings() {
           </s-stack>
           <s-box>
             <s-button
-              href={`https://wa.me/${waNumber}`}
+              href={testUrl}
               target="_blank"
               disabled={!!validatePhone(form.countryCode, form.phone)}
             >
               Test this number
             </s-button>
           </s-box>
+          {!locked && form.message.includes("{") && (
+            <s-text color="subdued">
+              The test message uses a sample product. On your store, a shopper
+              on a product page sends that product&apos;s real name, price and
+              variant.
+            </s-text>
+          )}
         </s-stack>
       </s-section>
 
