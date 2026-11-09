@@ -1,15 +1,10 @@
 /**
  * Plan lookup. With Shopify App Pricing, Shopify hosts plan selection and
- * creates the subscription; we only read it.
- *
- * A FREE plan can still create an ACTIVE subscription (price 0), so "has an
- * active subscription" is NOT the same as "is Premium". A shop is Premium only
- * when an ACTIVE subscription has a recurring plan with a base price above 0.
- * The base price is used (not the charged amount) because dev stores get paid
- * plans for free via a discount: the base price stays above 0, so Premium
- * features still unlock there, and a free plan always has a base price of 0.
+ * creates the subscription; we only read it. The decision logic lives in
+ * ./plan.js (unit tested); see the comment there for why it uses the plan handle.
  */
 import { PLAN_FREE, PLAN_PREMIUM } from "./settings";
+import { hasPaidSubscription, parseFreeHandles } from "./plan";
 
 const PLAN_QUERY = `#graphql
   query ActivePlan {
@@ -35,26 +30,13 @@ const PLAN_QUERY = `#graphql
     }
   }`;
 
-/** True if any ACTIVE subscription has a recurring plan priced above 0. */
-export function hasPaidSubscription(subscriptions) {
-  return (subscriptions ?? []).some(
-    (sub) =>
-      sub.status === "ACTIVE" &&
-      (sub.lineItems ?? []).some((item) => {
-        const d = item.plan?.pricingDetails;
-        return (
-          d?.__typename === "AppRecurringPricing" &&
-          Number(d.price?.amount) > 0
-        );
-      }),
-  );
-}
-
 export async function getPlan(admin) {
   const res = await admin.graphql(PLAN_QUERY);
   const { data } = await res.json();
   const subs = data.currentAppInstallation.activeSubscriptions ?? [];
-  return hasPaidSubscription(subs) ? PLAN_PREMIUM : PLAN_FREE;
+  // eslint-disable-next-line no-undef
+  const freeHandles = parseFreeHandles(process.env.FREE_PLAN_HANDLES);
+  return hasPaidSubscription(subs, freeHandles) ? PLAN_PREMIUM : PLAN_FREE;
 }
 
 /**
