@@ -1,47 +1,22 @@
-import { AppProvider } from "@shopify/shopify-app-react-router/react";
-import { useState } from "react";
-import { Form, useActionData, useLoaderData } from "react-router";
-import { login } from "../../shopify.server";
-import { loginErrorMessage } from "./error.server";
+import { redirect } from "react-router";
 
+// The Shopify library sends unauthenticated visitors here. This app uses
+// Shopify managed install + token exchange, so there is no login to perform and
+// NO shop-domain form (App Store requirement 2.3.1): merchants always arrive
+// from the Shopify admin.
 export const loader = async ({ request }) => {
-  const errors = loginErrorMessage(await login(request));
-
-  return { errors };
-};
-
-export const action = async ({ request }) => {
-  const errors = loginErrorMessage(await login(request));
-
-  return {
-    errors,
-  };
+  const url = new URL(request.url);
+  if (url.searchParams.get("shop")) {
+    throw redirect(`/app?${url.searchParams.toString()}`);
+  }
+  return {};
 };
 
 export default function Auth() {
-  const loaderData = useLoaderData();
-  const actionData = useActionData();
-  const [shop, setShop] = useState("");
-  const { errors } = actionData || loaderData;
-
   return (
-    <AppProvider embedded={false}>
-      <s-page>
-        <Form method="post">
-          <s-section heading="Log in">
-            <s-text-field
-              name="shop"
-              label="Shop domain"
-              details="example.myshopify.com"
-              value={shop}
-              onChange={(e) => setShop(e.currentTarget.value)}
-              autocomplete="on"
-              error={errors.shop}
-            ></s-text-field>
-            <s-button type="submit">Log in</s-button>
-          </s-section>
-        </Form>
-      </s-page>
-    </AppProvider>
+    <main style={{ maxWidth: 560, margin: "72px auto", padding: "0 20px", font: "16px/1.6 system-ui, sans-serif" }}>
+      <h1 style={{ fontSize: 26, margin: "0 0 12px" }}>SC Whatsapp Button</h1>
+      <p>Please open this app from your Shopify admin (Apps &gt; SC Whatsapp Button).</p>
+    </main>
   );
 }
