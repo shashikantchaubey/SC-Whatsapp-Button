@@ -98,13 +98,21 @@ export default function Privacy() {
       <p>
         Merchants can enable storefront analytics. When Shopify’s Customer
         Privacy API permits analytics, the app records visits and clicks on
-        the chat, order, and review links, along with the date and a
+        the chat, order, and review links, plus FAQ widget opens, predefined
+        FAQ selections, and clicks from FAQ answers to WhatsApp. We store a
+        question identifier for FAQ activity, along with the date and a
         mobile or desktop category based on screen width. It uses a random
         browser identifier stored locally for up to 30 days and stores a
         shop-specific hash of that identifier in the database. Campaign source,
         medium, and campaign tags are recorded when Shopify permits marketing
         processing. The app does not associate analytics with Shopify customer
         IDs or store WhatsApp conversations.
+      </p>
+      <p>
+        The FAQ widget keeps recently selected predefined questions in the
+        shopper’s browser session so answers remain visible across pages.
+        This session history contains question identifiers and is separate
+        from the merchant’s optional analytics.
       </p>
 
       <h2>4. WhatsApp</h2>

@@ -2,8 +2,9 @@ import { createHmac } from "node:crypto";
 import { env } from "node:process";
 import db from "../db.server";
 import { authenticate } from "../shopify.server";
+import { FAQ_ID } from "../lib/faq";
 
-const events = ["visit", "chat", "order", "review"];
+const events = ["visit", "chat", "order", "review", "widget_open", "faq_select", "faq_whatsapp"];
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 function campaignTag(value) {
   return typeof value === "string" && /^[a-z0-9][a-z0-9_.+ -]{0,79}$/i.test(value)
@@ -41,6 +42,8 @@ export async function action({ request }) {
       shop, key, visitor, day: new Date(date), event: data.event, device: data.device,
       source: campaignTag(data.source), medium: campaignTag(data.medium),
       campaign: campaignTag(data.campaign),
+      faqId: ["faq_select", "faq_whatsapp"].includes(data.event) &&
+        typeof data.faqId === "string" && FAQ_ID.test(data.faqId) ? data.faqId : null,
     }],
   });
   return new Response(null, { status: 204 });

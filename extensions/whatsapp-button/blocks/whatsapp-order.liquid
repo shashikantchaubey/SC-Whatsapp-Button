@@ -4,25 +4,48 @@
   assign order = cfg.order
   assign selected = product.selected_or_first_available_variant
   assign product_url = product.url | prepend: request.origin
+  assign product_label = 'order_product' | t
+  assign variant_label = 'order_variant' | t
+  assign quantity_label = 'order_quantity' | t
+  assign price_label = 'order_price' | t
+  assign link_label = 'order_product_link' | t
+  assign sku_label = 'order_sku' | t
+  assign product_label = order.fieldLabels.product_name | default: product_label
+  assign variant_label = order.fieldLabels.variant | default: variant_label
+  assign quantity_label = order.fieldLabels.quantity | default: quantity_label
+  assign price_label = order.fieldLabels.price | default: price_label
+  assign link_label = order.fieldLabels.product_url | default: link_label
+  assign sku_label = order.fieldLabels.sku | default: sku_label
+  assign enabled_fields = ''
+  for field in order.fields
+    if cfg.plan != 'premium'
+      if field == 'variant' or field == 'sku'
+        continue
+      endif
+    endif
+    assign enabled_fields = enabled_fields | append: ',' | append: field
+  endfor
+  assign enabled_fields = enabled_fields | remove_first: ',' | split: ','
 -%}
 {%- if product != blank and template.name == 'product' and order.enabled == true and number != blank -%}
   {%- capture newline %}
 {% endcapture -%}
   {%- capture message -%}
     {{- order.message | strip -}}
-    {%- for field in order.fields -%}
+    {%- for field in enabled_fields -%}
       {%- case field -%}
-        {%- when 'product_name' %}{{ newline }}{{ 'order_product' | t }}: {{ product.title }}
+        {%- when 'product_name' %}{{ newline }}{{ product_label }}: {{ product.title }}
         {%- when 'variant' -%}
-          {%- unless product.has_only_default_variant %}{{ newline }}{{ 'order_variant' | t }}: {{ selected.title }}{% endunless -%}
-        {%- when 'quantity' %}{{ newline }}{{ 'order_quantity' | t }}: 1
-        {%- when 'price' %}{{ newline }}{{ 'order_price' | t }}: {{ selected.price | money_with_currency | strip_html }}
-        {%- when 'product_url' %}{{ newline }}{{ 'order_product_link' | t }}: {{ product_url }}?variant={{ selected.id }}
+          {%- unless product.has_only_default_variant %}{{ newline }}{{ variant_label }}: {{ selected.title }}{% endunless -%}
+        {%- when 'quantity' %}{{ newline }}{{ quantity_label }}: 1
+        {%- when 'price' %}{{ newline }}{{ price_label }}: {{ selected.price | money_with_currency | strip_html }}
+        {%- when 'product_url' %}{{ newline }}{{ link_label }}: {{ product_url }}?variant={{ selected.id }}
         {%- when 'sku' -%}
-          {%- if selected.sku != blank %}{{ newline }}{{ 'order_sku' | t }}: {{ selected.sku }}{% endif -%}
+          {%- if selected.sku != blank %}{{ newline }}{{ sku_label }}: {{ selected.sku }}{% endif -%}
       {%- endcase -%}
     {%- endfor -%}
   {%- endcapture -%}
+  {{ 'whatsapp-bubbles.css' | asset_url | stylesheet_tag }}
   <div class="wa-order" data-wa-order {{ block.shopify_attributes }}>
     <a class="wa-order__link"
       href="https://wa.me/{{ number | escape }}?text={{ message | strip | url_encode | replace: '+', '%20' }}"
@@ -30,26 +53,27 @@
       data-wa-order-link data-wa-event="order"
       data-number="{{ number | escape }}"
       data-message="{{ order.message | escape }}"
-      data-fields="{{ order.fields | join: ',' | escape }}"
+      data-fields="{{ enabled_fields | join: ',' | escape }}"
       data-title="{{ product.title | escape }}"
       data-product="{{ product_url | escape }}"
       data-selected="{{ selected.id }}"
       data-default-variant="{{ product.has_only_default_variant }}"
       data-section="{{ section.id | escape }}"
-      data-label-product-name="{{ 'order_product' | t | escape }}"
-      data-label-variant="{{ 'order_variant' | t | escape }}"
-      data-label-quantity="{{ 'order_quantity' | t | escape }}"
-      data-label-price="{{ 'order_price' | t | escape }}"
-      data-label-product-url="{{ 'order_product_link' | t | escape }}"
-      data-label-sku="{{ 'order_sku' | t | escape }}">
+      data-label-product-name="{{ product_label | escape }}"
+      data-label-variant="{{ variant_label | escape }}"
+      data-label-quantity="{{ quantity_label | escape }}"
+      data-label-price="{{ price_label | escape }}"
+      data-label-product-url="{{ link_label | escape }}"
+      data-label-sku="{{ sku_label | escape }}">
+      <span class="wa-bubbles" aria-hidden="true"></span>
       {% render 'wa-icon' %}
       {{ order.label | default: 'Order on WhatsApp' | escape }}
     </a>
     <template data-wa-order-variants>
-      <span data-id="{{ selected.id }}" data-title="{{ selected.title | escape }}" data-price="{{ selected.price | money_with_currency | strip_html | escape }}" data-sku="{{ selected.sku | escape }}"></span>
+      {%- render 'wa-order-variant', variant: selected, plan: cfg.plan -%}
       {%- for variant in product.variants limit: 250 -%}
         {%- unless variant.id == selected.id -%}
-          <span data-id="{{ variant.id }}" data-title="{{ variant.title | escape }}" data-price="{{ variant.price | money_with_currency | strip_html | escape }}" data-sku="{{ variant.sku | escape }}"></span>
+          {%- render 'wa-order-variant', variant: variant, plan: cfg.plan -%}
         {%- endunless -%}
       {%- endfor -%}
     </template>

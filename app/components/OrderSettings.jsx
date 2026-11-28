@@ -1,7 +1,8 @@
-import { LIMITS, ORDER_FIELDS } from "../lib/settings";
+import { LIMITS, ORDER_FIELDS, PLAN_PREMIUM, PREMIUM_ORDER_FIELDS } from "../lib/settings";
 
 export function OrderSettings({ form, set, apiKey, shop }) {
   const order = form.order;
+  const premium = form.plan === PLAN_PREMIUM;
   const update = (patch) => set({ order: { ...order, ...patch } });
   const blockId = `${encodeURIComponent(apiKey)}/whatsapp-order`;
   return (
@@ -20,22 +21,33 @@ export function OrderSettings({ form, set, apiKey, shop }) {
           onInput={(event) => update({ message: event.currentTarget.value })} />
         <fieldset className="wa-order-fields">
           <legend>Include in the WhatsApp message</legend>
-          {ORDER_FIELDS.map(([field, label]) => (
-            <s-checkbox key={field} label={label} checked={order.fields.includes(field)}
-              onChange={(event) => {
-                const fields = new Set(order.fields);
-                if (event.currentTarget.checked) fields.add(field);
-                else fields.delete(field);
-                update({ fields: ORDER_FIELDS.map(([key]) => key).filter((key) => fields.has(key)) });
-              }} />
-          ))}
+          {ORDER_FIELDS.map(([field, label]) => {
+            const locked = !premium && PREMIUM_ORDER_FIELDS.includes(field);
+            const checked = !locked && order.fields.includes(field);
+            const defaultLabel = field === "product_name" ? "Product" : label;
+            return (
+              <div key={field}>
+                <s-checkbox label={locked ? `${label} (Premium)` : label} checked={checked} disabled={locked}
+                  onChange={(event) => {
+                    const fields = new Set(order.fields);
+                    if (event.currentTarget.checked) fields.add(field);
+                    else fields.delete(field);
+                    update({ fields: ORDER_FIELDS.map(([key]) => key).filter((key) => fields.has(key)) });
+                  }} />
+                {checked && <s-text-field label={`${label} line label`} placeholder={defaultLabel}
+                  maxLength={LIMITS.label} value={order.fieldLabels[field] ?? ""}
+                  onInput={(event) => update({ fieldLabels: { ...order.fieldLabels, [field]: event.currentTarget.value } })} />}
+              </div>
+            );
+          })}
         </fieldset>
         <s-box padding="base" background="subdued" borderRadius="base">
           <s-stack direction="block" gap="small">
             <s-heading>Sample WhatsApp message</s-heading>
             <s-text>{order.message}</s-text>
-            {ORDER_FIELDS.filter(([field]) => order.fields.includes(field)).map(([field, label]) => (
-              <s-text key={field}>{label}: {sample[field]}</s-text>
+            {ORDER_FIELDS.filter(([field]) => order.fields.includes(field) &&
+              (premium || !PREMIUM_ORDER_FIELDS.includes(field))).map(([field, label]) => (
+              <s-text key={field}>{order.fieldLabels[field]?.trim() || (field === "product_name" ? "Product" : label)}: {sample[field]}</s-text>
             ))}
           </s-stack>
         </s-box>

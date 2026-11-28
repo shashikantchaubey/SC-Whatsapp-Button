@@ -56,6 +56,17 @@ export async function saveSettings(admin, installationId, settings) {
   return data.metafieldsSet.userErrors[0]?.message ?? null;
 }
 
+export async function saveFaqLaunch(admin, installationId, launch) {
+  const response = await admin.graphql(SET_MUTATION, {
+    variables: { metafields: [{
+      ownerId: installationId, namespace: METAFIELD_NAMESPACE, key: "faq_launch",
+      type: "json", value: JSON.stringify(launch),
+    }] },
+  });
+  const { data } = await response.json();
+  return data.metafieldsSet.userErrors[0]?.message ?? null;
+}
+
 /**
  * Billing-driven plan change (APP_SUBSCRIPTIONS_UPDATE webhook).
  * Only flips `plan`; stored premium content is kept so an upgrade restores it,

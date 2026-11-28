@@ -11,6 +11,7 @@
 
 {%- liquid
   assign cfg = app.metafields.whatsapp_button.settings.value
+  assign faq_launch = app.metafields.whatsapp_button.faq_launch.value
   assign number = cfg.waNumber | strip
 
   # Fail silently: nothing renders without settings, a number, or when disabled.
@@ -27,6 +28,16 @@
   # ---- Message (free-plan / no-JS fallback): strip {variables} ----
   assign message = cfg.message | default: ''
   assign raw_message = message
+  assign faq_message = raw_message
+  if is_premium
+    assign faq_locale = request.locale.iso_code
+    assign faq_translation = cfg.translations[faq_locale]
+    if faq_locale != cfg.primaryLocale and faq_translation.message != blank
+      assign faq_message = faq_translation.message
+    elsif faq_locale == cfg.primaryLocale and request.page_type != 'product' and cfg.fallbackMessage != blank
+      assign faq_message = cfg.fallbackMessage
+    endif
+  endif
   assign vars = 'product_name,price,product_url,variant,cart_total' | split: ','
   for v in vars
     assign token = '{' | append: v | append: '}'
@@ -88,6 +99,7 @@
 {%- if show -%}
 
 {{ 'whatsapp-button.css' | asset_url | stylesheet_tag }}
+{{ 'whatsapp-bubbles.css' | asset_url | stylesheet_tag }}
 
 <a
   id="wa-chat-button"
@@ -102,6 +114,16 @@
   aria-label="{{ aria | escape }} {{ 'opens_new_tab' | t }}"
   data-wa-number="{{ number | escape }}"
   data-wa-event="chat"
+  {% if faq_launch.enabled == true and faq_launch.mode != 'direct' %}
+    data-faq-mode="{{ faq_launch.mode | escape }}"
+    data-faq-shop="{{ shop.name | escape }}"
+    data-faq-product="{{ product.title | escape }}"
+    data-faq-product-url="{% if product %}{{ product.url | prepend: request.origin | escape }}{% endif %}"
+    data-faq-position="{{ faq_launch.position | escape }}"
+    data-faq-size="{{ faq_launch.size | escape }}"
+    data-faq-color="{{ faq_launch.color | escape }}"
+    data-faq-default="{{ faq_message | escape }}"
+  {% endif %}
   data-wa-locale="{{ request.locale.iso_code | escape }}"
   data-wa-plan="{% if is_premium %}premium{% else %}free{% endif %}"
   {%- if is_premium %}
@@ -110,11 +132,15 @@
   data-wa-primary="{{ cfg.primaryLocale | default: 'en' | escape }}"
   {%- endif %}
 >
+  <span class="wa-bubbles" aria-hidden="true"></span>
   {%- render 'wa-icon' -%}
   {%- if label != blank -%}
     <span class="wa-btn__label">{{ label | escape }}</span>
   {%- endif -%}
 </a>
+{% if faq_launch.enabled == true and faq_launch.mode != 'direct' %}
+  <script type="module" src="{{ 'whatsapp-faq.js' | asset_url }}"></script>
+{% endif %}
 
 {%- if is_premium -%}
   {%- comment -%} Premium data for Smart Messages, read by the script below. {%- endcomment -%}

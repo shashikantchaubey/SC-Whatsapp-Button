@@ -1,0 +1,40 @@
+.wa-bubbles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.wa-bubbles::before,
+.wa-bubbles::after {
+  content: "";
+  position: absolute;
+  inset-inline-end: 18%;
+  top: 3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #25d366;
+  opacity: 0;
+}
+
+.wa-bubbles::after {
+  inset-inline-end: 32%;
+  width: 5px;
+  height: 5px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wa-bubbles::before,
+  .wa-bubbles::after {
+    animation: wa-rise 2.6s ease-out 3;
+    animation-delay: 0.7s;
+  }
+
+  .wa-bubbles::after { animation-delay: 1s; }
+}
+
+@keyframes wa-rise {
+  0%, 55%, 100% { opacity: 0; }
+  15% { opacity: 0.85; }
+  55%, 100% { transform: translate(7px, -19px) scale(0.6); }
+}

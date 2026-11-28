@@ -92,7 +92,7 @@ const POSITION_LABELS = {
   "bottom-left": "Bottom left",
 };
 
-const STEPS = ["WhatsApp number", "Chat button", "Product orders", "Analytics"];
+const STEPS = ["WhatsApp number", "Chat button", "Orders & FAQs", "Analytics"];
 
 export default function Settings() {
   const { settings: initial, shop, apiKey, locales, embedEnabled, upgradeUrl } =
@@ -266,6 +266,7 @@ export default function Settings() {
             </s-button>
             <s-switch label="Show the floating WhatsApp chat button" checked={form.enabled}
               onChange={(event) => set({ enabled: event.currentTarget.checked })} />
+            <s-link href="/app/faq">Set up Smart FAQ Chatbot</s-link>
           </s-stack>
         </s-section>
 
@@ -473,6 +474,15 @@ export default function Settings() {
       <div className="wa-step-content" hidden={step !== 2}>
         {complete[2] && <s-banner tone="success">Order settings saved. Add the app block to your product template to show the button.</s-banner>}
         <OrderSettings form={form} set={set} apiKey={apiKey} shop={shop} />
+        <s-section heading="Smart FAQ Chatbot (optional)">
+          <s-stack direction="block" gap="small">
+            <s-paragraph>Give shoppers quick answers before they open WhatsApp. You can skip this and go straight to Analytics.</s-paragraph>
+            <s-stack direction="inline" gap="small">
+              <s-button href="/app/faq?section=questions">Add or edit FAQs</s-button>
+              <s-link href="/app/faq">Chatbot on/off and button mode</s-link>
+            </s-stack>
+          </s-stack>
+        </s-section>
       </div>
 
       <div className="wa-step-content" hidden={step !== 3}>

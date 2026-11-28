@@ -96,6 +96,7 @@ export function WhatsAppPreview({ settings, device, onDeviceChange }) {
               }}
             >
               <WhatsAppButtonVisual
+                animated
                 icon={settings.icon}
                 size={settings.size}
                 label={settings.label}

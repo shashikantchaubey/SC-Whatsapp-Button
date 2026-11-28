@@ -5,16 +5,19 @@ import { authenticate } from "../shopify.server";
 import { loadAnalytics } from "../lib/analytics.server";
 import { loadSettings, saveSettings } from "../lib/settings.server";
 import { EMBED_HANDLE, isEmbedEnabled } from "../lib/theme.server";
+import { AnalyticsDevices, AnalyticsMetric, AnalyticsRanking, AnalyticsTrend } from "../components/AnalyticsCharts";
 
 export async function loader({ request }) {
   const { admin, session } = await authenticate.admin(request);
-  const days = new URL(request.url).searchParams.get("days") === "7" ? 7 : 30;
+  const params = new URL(request.url).searchParams;
+  const days = params.get("days") === "7" ? 7 : 30;
+  const button = params.get("button") === "order" ? "order" : "chat";
   const [{ settings }, analytics, embedEnabled] = await Promise.all([
-    loadSettings(admin), loadAnalytics(session.shop, days), isEmbedEnabled(admin),
+    loadSettings(admin), loadAnalytics(session.shop, days, button), isEmbedEnabled(admin),
   ]);
   const storefrontUrl = `https://${session.shop}`;
   const embedUrl = `${storefrontUrl}/admin/themes/current/editor?context=apps&activateAppId=${env.SHOPIFY_API_KEY}/${EMBED_HANDLE}`;
-  return { analytics, days, enabled: settings.analyticsEnabled, embedEnabled, storefrontUrl, embedUrl, checkedAt: new Date().toISOString() };
+  return { analytics, days, button, enabled: settings.analyticsEnabled, embedEnabled, storefrontUrl, embedUrl, checkedAt: new Date().toISOString() };
 }
 
 export async function action({ request }) {
@@ -28,58 +31,19 @@ export async function action({ request }) {
 }
 
 const number = new Intl.NumberFormat();
-const date = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", timeZone: "UTC" });
-
-function ClickTrend({ trend }) {
-  const peak = Math.max(...trend.map(({ chat, order }) => chat + order));
-  const scale = Math.max(1, peak);
-  return (
-    <figure className="wa-trend" aria-label="Daily WhatsApp clicks">
-      <div className="wa-chart-legend"><span>Chat clicks</span><span>Order clicks</span></div>
-      <div className="wa-chart">
-        {trend.map(({ day, chat, order }) => {
-          const label = `${date.format(new Date(day))} · ${chat} chat, ${order} order`;
-          return (
-            <div key={day} className="wa-chart-bar" title={label} aria-hidden="true">
-              <span style={{ height: `${100 * chat / scale}%` }} />
-              <span style={{ height: `${100 * order / scale}%` }} />
-            </div>
-          );
-        })}
-      </div>
-      <figcaption className="wa-chart-dates">
-        <span>{date.format(new Date(trend[0].day))}</span>
-        <span>Peak: {number.format(peak)}</span>
-        <span>{date.format(new Date(trend.at(-1).day))}</span>
-      </figcaption>
-      <details>
-        <summary>Daily click counts</summary>
-        <table className="wa-report-table">
-          <thead><tr><th scope="col">Date</th><th scope="col">Chat</th><th scope="col">Order</th></tr></thead>
-          <tbody>{trend.map(({ day, chat, order }) => (
-            <tr key={day}><td>{date.format(new Date(day))}</td><td>{chat}</td><td>{order}</td></tr>
-          ))}</tbody>
-        </table>
-      </details>
-    </figure>
-  );
-}
-
 export default function Analytics() {
-  const { analytics, days, enabled, embedEnabled, storefrontUrl, embedUrl, checkedAt } = useLoaderData();
+  const { analytics, days, button, enabled, embedEnabled, storefrontUrl, embedUrl, checkedAt } = useLoaderData();
   const [, setParams] = useSearchParams();
   const activation = useFetcher();
   const revalidator = useRevalidator();
   const refreshing = revalidator.state !== "idle";
-  const { totals, trend, mobile, desktop, campaigns } = analytics;
-  const clicks = totals.chat + totals.order;
-  const receivedClick = clicks + totals.review > 0;
-  const mobilePercent = clicks ? Math.round(100 * mobile / clicks) : 0;
-  const rate = totals.visitors ? `${(100 * totals.clickers / totals.visitors).toFixed(1)}%` : "—";
+  const { totals, trend, mobile, desktop, campaigns, attribution } = analytics;
+  const receivedClick = totals.allClicks > 0;
+  const label = button === "order" ? "Order button" : "Chat button";
+  const rate = totals.visitors ? (100 * totals.clickers / totals.visitors).toFixed(1) + "%" : null;
   const metrics = [
-    ["Unique visitors", totals.visitors], ["WhatsApp clicks", clicks],
-    ["Unique clickers", totals.clickers], ["Visitor click rate", rate],
-    ["Order button clicks", totals.order], ["Review link clicks", totals.review],
+    [label + " clicks", "clicks"], ["Tracked visits", "visits"],
+    ["Unique store visitors", "visitors"], ["Unique clickers", "clickers"],
   ];
   return (
     <s-page heading="WhatsApp analytics">
@@ -126,29 +90,46 @@ export default function Analytics() {
             {embedEnabled === null && <s-paragraph>Shopify couldn’t confirm your live theme’s embed status. Check the toggle in the theme editor.</s-paragraph>}
           </s-section>
         )}
-        <dl className="wa-metric-list">{metrics.map(([label, value]) => (
-          <div key={label}><dt>{label}</dt><dd>{typeof value === "number" ? number.format(value) : value}</dd></div>
-        ))}</dl>
-        <s-section heading="WhatsApp clicks over time">
-          <ClickTrend trend={trend} />
-        </s-section>
-        <div className="wa-report-grid">
-          <s-section heading="Clicks by device">
-            <div className="wa-device-report">
-              <div className="wa-device-report-bar" aria-hidden="true"><span style={{ width: `${mobilePercent}%` }} /><span style={{ width: `${clicks ? 100 - mobilePercent : 0}%` }} /></div>
-              <dl><div><dt>Mobile</dt><dd>{number.format(mobile)}</dd></div><div><dt>Desktop</dt><dd>{number.format(desktop)}</dd></div></dl>
-            </div>
-          </s-section>
-          <s-section heading="Top campaigns by clicks">
+        <nav className="wa-step-nav" aria-label="Button reports">
+          {[["chat", "Chat button"], ["order", "Order on WhatsApp"]].map(([key, name]) => (
+            <button key={key} type="button" aria-current={key === button ? "page" : undefined} onClick={() =>
+              setParams((previous) => {
+                const next = new URLSearchParams(previous);
+                next.set("button", key);
+                return next;
+              })}>{name}</button>
+          ))}
+        </nav>
+        <dl className="wa-metric-list">
+          {metrics.map(([title, key]) => (
+            <AnalyticsMetric key={key} label={title} value={totals[key]} values={trend.map((row) => row[key])}>
+              {key === "clickers" && rate ? rate + " visitor click rate" : null}
+            </AnalyticsMetric>
+          ))}
+        </dl>
+        <div className="wa-report-trends">
+          <AnalyticsTrend trend={trend} metric="clicks" heading={label + " clicks"} />
+          <AnalyticsTrend trend={trend} metric="visits" heading="Tracked storefront visits" bars />
+        </div>
+        <div className="wa-report-breakdowns">
+          <AnalyticsDevices mobile={mobile} desktop={desktop} />
+          {[["source", "UTM sources"], ["medium", "UTM mediums"], ["campaign", "UTM campaigns"]].map(([kind, title]) => (
+            <AnalyticsRanking key={kind} heading={title} rows={attribution.filter((row) => row.kind === kind)} />
+          ))}
+        </div>
+        <section className="wa-analytics-card">
+          {button === "order" && <p>Review link clicks <strong>{number.format(totals.review)}</strong></p>}
+          <details className="wa-analytics-details">
+            <summary>Campaign details</summary>
             {campaigns.length ? <table className="wa-report-table">
               <thead><tr><th scope="col">Source</th><th scope="col">Medium</th><th scope="col">Campaign</th><th scope="col">Clicks</th></tr></thead>
               <tbody>{campaigns.map(({ source, medium, campaign, clicks: count }) => (
                 <tr key={JSON.stringify([source, medium, campaign])}><td>{source || "—"}</td><td>{medium || "—"}</td><td>{campaign || "Untagged"}</td><td>{number.format(count)}</td></tr>
               ))}</tbody>
-            </table> : <s-paragraph>Campaigns will appear here as shoppers click your buttons.</s-paragraph>}
-          </s-section>
-        </div>
-        <s-paragraph>Unique visitors are estimated per browser. Visitor click rate is the share who clicked a WhatsApp button. Order and review counts measure button clicks. Dates are in UTC.</s-paragraph>
+            </table> : <p>Campaigns will appear here as shoppers click this button.</p>}
+          </details>
+        </section>
+        <s-paragraph>Tracked visits count each browser once per day. Unique visitors are estimated across the selected date range. Dates are in UTC.</s-paragraph>
       </div>
     </s-page>
   );

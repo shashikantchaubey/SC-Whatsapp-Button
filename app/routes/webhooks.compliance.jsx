@@ -14,6 +14,7 @@ export const action = async ({ request }) => {
     await db.$transaction([
       db.session.deleteMany({ where: { shop } }),
       db.storefrontEvent.deleteMany({ where: { shop } }),
+      db.faqConfiguration.deleteMany({ where: { shop } }),
     ]);
   }
   return new Response();

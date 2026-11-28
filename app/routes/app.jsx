@@ -3,6 +3,7 @@ import { boundary } from "@shopify/shopify-app-react-router/server";
 import { AppProvider } from "@shopify/shopify-app-react-router/react";
 import { authenticate } from "../shopify.server";
 import "../styles/admin.css";
+import "../../extensions/whatsapp-button/assets/whatsapp-bubbles.css";
 
 export const loader = async ({ request }) => {
   await authenticate.admin(request);
@@ -23,6 +24,7 @@ export default function App() {
       <s-app-nav>
         <s-link href="/app">Settings</s-link>
         <s-link href="/app/analytics">Analytics</s-link>
+        <s-link href="/app/faq">Smart FAQ</s-link>
         <s-link href="/app/plans">Plans</s-link>
         <s-link href="/app/help">Help</s-link>
       </s-app-nav>

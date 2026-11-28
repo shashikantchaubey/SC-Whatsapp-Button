@@ -20,7 +20,7 @@
     return visitor;
   }
 
-  function track(event) {
+  function track(event, faqId) {
     const privacy = window.Shopify?.customerPrivacy;
     if (!privacy?.analyticsProcessingAllowed()) return;
     const campaign = new URLSearchParams(location.search);
@@ -39,7 +39,7 @@
       }
     }
     const body = JSON.stringify({
-      ...tags, event, id: crypto.randomUUID(), visitor: getVisitor(),
+      ...tags, event, faqId, id: crypto.randomUUID(), visitor: getVisitor(),
       device: matchMedia("(max-width: 749px)").matches ? "mobile" : "desktop",
     });
     // Keep the request alive while shoppers switch to WhatsApp.
@@ -73,6 +73,9 @@
   }
 
   document.addEventListener("visitorConsentCollected", consentChanged);
+  document.addEventListener("wa:faq-event", ({ detail }) => {
+    if (["widget_open", "faq_select", "faq_whatsapp"].includes(detail?.event)) track(detail.event, detail.faqId);
+  });
   document.addEventListener("click", (event) => {
     const link = event.target.closest?.("[data-wa-event]");
     if (link) track(link.dataset.waEvent);

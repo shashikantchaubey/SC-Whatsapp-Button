@@ -47,7 +47,14 @@ model StorefrontEvent {
   source   String
   medium   String
   campaign String
+  faqId    String?
 
   @@id([shop, key])
   @@index([shop, day])
+}
+
+model FaqConfiguration {
+  shop     String @id
+  revision Int    @default(1)
+  config   Json
 }

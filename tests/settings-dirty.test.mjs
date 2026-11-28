@@ -2,6 +2,19 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as S from "../app/lib/settings.js";
 
+test("free order edits preserve previously saved Premium fields and labels", () => {
+  const existing = S.withDefaults({ order: {
+    fields: ["product_name", "sku"], fieldLabels: { sku: "Stock code" },
+  } });
+  const order = { fields: ["price", "variant"], fieldLabels: { price: "Amount", sku: "Changed" } };
+  const free = S.sanitizeSettings({ order }, { plan: "free", existing });
+  assert.deepEqual(free.order.fields, ["price", "sku"]);
+  assert.deepEqual(free.order.fieldLabels, { price: "Amount", sku: "Stock code" });
+  const premium = S.sanitizeSettings({ order }, { plan: "premium", existing });
+  assert.deepEqual(premium.order.fields, ["variant", "price"]);
+  assert.deepEqual(premium.order.fieldLabels, { price: "Amount", sku: "Changed" });
+});
+
 // Stored metafield as it looks for a real shop (free plan copy, Premium live).
 const stored = {
   v: 1, enabled: true, plan: "free", countryCode: "91", phone: "8920459525",

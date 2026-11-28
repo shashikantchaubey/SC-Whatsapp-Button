@@ -1,0 +1,8 @@
+<span
+  data-id="{{ variant.id }}"
+  data-price="{{ variant.price | money_with_currency | strip_html | escape }}"
+  {% if plan == 'premium' %}
+    data-title="{{ variant.title | escape }}"
+    data-sku="{{ variant.sku | escape }}"
+  {% endif %}
+></span>

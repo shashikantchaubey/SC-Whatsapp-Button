@@ -79,6 +79,27 @@ The app has no plans page of its own: the **Plans** menu item and the Upgrade bu
   `write_app_proxy` permission. Apply the Prisma migration before receiving
   storefront events. Netlify’s build command runs the migration automatically.
 
+## Smart FAQ Chatbot
+
+1. Save your WhatsApp number and enable the **WhatsApp Chat Button** app
+   embed in the live theme.
+2. Open **Smart FAQ**, add your store’s questions and answers, then choose
+   **Smart Support Menu** or **Direct FAQ Chat** and save. Direct WhatsApp
+   retains the existing behavior.
+3. Enable storefront analytics separately to receive FAQ activity. Use the
+   FAQ Analytics tab for counts and Premium question rankings.
+
+Free can save two FAQs, including disabled entries. Premium removes the plan
+limit and unlocks page-specific FAQs, advanced styling, branding removal, and
+question analytics. A downgrade keeps all saved records and displays the
+first two enabled entries. Reorder or disable entries to change that selection.
+
+The migration `20261129010000_smart_faq` creates the `FaqConfiguration`
+table and adds an optional FAQ identifier to existing analytics. For a dev
+database, verify your Neon branch in `.env` and run `npm.cmd run setup`.
+For production, deploy the app through Netlify to apply the migration, then
+release the updated Shopify extension with `shopify.cmd app deploy`.
+
 ## Deploy on Netlify (free) + Neon
 
 `netlify.toml` is included. The build generates the Prisma client, applies migrations, then builds the app as a Netlify Function.

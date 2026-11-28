@@ -1,0 +1,17 @@
+.wa-faq-list, .wa-faq-card { display: grid; gap: 12px; }
+.wa-faq-card { background: #fff; border: 1px solid #dce5df; border-radius: 12px; padding: 12px; min-width: 0; }
+.wa-faq-row, .wa-faq-color { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.wa-faq-row > button { border: 1px solid #dce5df; border-radius: 8px; padding: 8px; background: #fff; color: #20362c; cursor: grab; }
+.wa-faq-color { justify-content: space-between; }
+.wa-faq-preview { position: relative; height: 390px; margin: 12px auto 0; border: 1px solid #dce5df; border-radius: 12px; background: #edf5ef; }
+.wa-faq-preview[data-device="mobile"] { max-width: 265px; }
+.wa-faq-preview-trigger { position: absolute; bottom: 8px; right: 8px; border: 2px solid; border-radius: 24px; padding: 8px 12px; background: #fff; color: #18342c; cursor: pointer; }
+.wa-faq-preview[data-position="bottom-left"] .wa-faq-preview-trigger { left: 8px; right: auto; }
+.wa-faq-preview[data-size="small"] .wa-faq-preview-trigger { padding: 6px 9px; }
+.wa-faq-preview[data-size="large"] .wa-faq-preview-trigger { padding: 11px 16px; }
+.wa-faq-preview-message { white-space: pre-wrap; overflow-wrap: anywhere; }
+.wa-faq-dialog { max-width: min(440px, calc(100% - 32px)); border: 1px solid #dce5df; border-radius: 12px; padding: 20px; color: #20362c; background: #fff; }
+.wa-faq-dialog::backdrop { background: #152d2660; }
+.wa-faq-counts { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin: 0; }
+.wa-faq-counts > div { background: #edf5ef; border-radius: 8px; padding: 10px; }
+.wa-faq-counts dd { margin: 4px 0 0; font-size: 20px; font-weight: 600; }

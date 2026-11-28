@@ -43,11 +43,13 @@ export const ORDER_FIELDS = [
   ["product_url", "Product link"],
   ["sku", "SKU"],
 ];
+export const PREMIUM_ORDER_FIELDS = ["variant", "sku"];
 const defaultOrder = {
   enabled: false,
   label: "Order on WhatsApp",
   message: "Hi! I'd like to order this product.",
   fields: ["product_name", "variant", "quantity", "price", "product_url"],
+  fieldLabels: {},
 };
 
 function sanitizeReviewUrl(value) {
@@ -59,14 +61,22 @@ function sanitizeReviewUrl(value) {
   }
 }
 
-function sanitizeOrder(input) {
+function sanitizeOrder(input, lockedOrder) {
+  const fields = Array.isArray(input?.fields) ? input.fields : defaultOrder.fields;
+  const fieldLabels = {};
+  for (const [field] of ORDER_FIELDS) {
+    const source = lockedOrder && PREMIUM_ORDER_FIELDS.includes(field) ? lockedOrder : input;
+    const label = str(source?.fieldLabels?.[field], LIMITS.label).replace(/\s+/g, " ").trim();
+    if (label) fieldLabels[field] = label;
+  }
   return {
     enabled: bool(input?.enabled, false),
     label: str(input?.label ?? defaultOrder.label, LIMITS.label),
     message: str(input?.message ?? defaultOrder.message, LIMITS.message),
-    fields: Array.isArray(input?.fields)
-      ? ORDER_FIELDS.map(([field]) => field).filter((field) => input.fields.includes(field))
-      : defaultOrder.fields,
+    fields: ORDER_FIELDS.map(([field]) => field).filter((field) =>
+      lockedOrder && PREMIUM_ORDER_FIELDS.includes(field) ? lockedOrder.fields.includes(field) : fields.includes(field),
+    ),
+    fieldLabels,
   };
 }
 
@@ -187,7 +197,7 @@ export function sanitizeSettings(input, { plan, existing = DEFAULT_SETTINGS }) {
     translations: existing.translations ?? {},
     analyticsEnabled: bool(i.analyticsEnabled, existing.analyticsEnabled ?? false),
     reviewUrl: sanitizeReviewUrl(i.reviewUrl ?? existing.reviewUrl),
-    order: sanitizeOrder(i.order ?? existing.order),
+    order: sanitizeOrder(i.order ?? existing.order, plan === PLAN_FREE ? sanitizeOrder(existing.order) : null),
   };
 
   if (plan === PLAN_PREMIUM) {

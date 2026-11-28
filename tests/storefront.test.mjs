@@ -98,6 +98,32 @@ test("order click uses the live product form variant and quantity, and skips unc
     "Order please\nVariant: Pink\nQuantity: 3\nLink: https://shop.example.com/products/rose-lipstick?variant=111");
 });
 
+test("order storefront applies the current plan and merchant line labels", async () => {
+  const selected = { ...LIQUID_PRODUCT.variants[1], sku: "RED-222" };
+  const order = {
+    enabled: true, message: "Order", fields: ["product_name", "variant", "sku"],
+    fieldLabels: { product_name: "Item", variant: "Shade", sku: "Code" },
+  };
+  async function render(plan) {
+    const html = await engine.parseAndRender(ORDER_BLOCK, {
+      app: { metafields: { whatsapp_button: { settings: { value: { ...BASE_CFG, plan, order } } } } },
+      product: { ...LIQUID_PRODUCT, selected_or_first_available_variant: selected },
+      request: { origin: "https://shop.example.com" },
+      template: { name: "product" },
+    });
+    return { html, text: new URL(html.match(/href="(https:\/\/wa\.me\/[^"]+)"/)[1]).searchParams.get("text") };
+  }
+  const free = await render("free");
+  assert.equal(free.text, "Order\nItem: Rose Lipstick");
+  assert.match(free.html, /data-fields="product_name"/);
+  assert.match(free.html, /data-label-product-name="Item"/);
+  assert.doesNotMatch(free.html, /RED-222|data-sku=/);
+  assert.match(free.html, /wa-bubbles/);
+  const premium = await render("premium");
+  assert.equal(premium.text, "Order\nItem: Rose Lipstick\nShade: Matte Red\nCode: RED-222");
+  assert.match(premium.html, /data-fields="product_name,variant,sku"/);
+});
+
 test("storefront collection respects Shopify analytics and marketing permissions", () => {
   const listeners = {};
   const requests = [];
@@ -143,6 +169,23 @@ test("analytics is opt-in and excluded from the theme editor", async () => {
   assert.match(await render(true, false), /whatsapp-analytics\.js/);
   assert.doesNotMatch(await render(false, false), /whatsapp-analytics\.js/);
   assert.doesNotMatch(await render(true, true), /whatsapp-analytics\.js/);
+});
+
+test("the storefront loads the FAQ widget only when a support mode is enabled", async () => {
+  const render = (faqLaunch) => engine.parseAndRender(BLOCK, {
+    app: { metafields: { whatsapp_button: {
+      settings: { value: { ...BASE_CFG, plan: "free" } }, faq_launch: { value: faqLaunch },
+    } } },
+    block: { settings: {} }, shop: { name: "Sample Store" },
+    request: { origin: "https://shop.example.com", page_type: "product" },
+    product: LIQUID_PRODUCT,
+  });
+  assert.doesNotMatch(await render(undefined), /whatsapp-faq\.js|data-faq-mode/);
+  assert.doesNotMatch(await render({ enabled: true, mode: "direct" }), /whatsapp-faq\.js|data-faq-mode/);
+  const html = await render({ enabled: true, mode: "menu" });
+  assert.match(html, /data-faq-mode="menu"/);
+  assert.match(html, /data-faq-shop="Sample Store"/);
+  assert.match(html, /<script type="module" src="https:\/\/cdn\.example\/whatsapp-faq\.js"/);
 });
 
 /**
