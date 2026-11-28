@@ -171,7 +171,7 @@ test("analytics is opt-in and excluded from the theme editor", async () => {
   assert.doesNotMatch(await render(true, true), /whatsapp-analytics\.js/);
 });
 
-test("the storefront loads the FAQ widget only when a support mode is enabled", async () => {
+test("the existing chat launcher opens a support menu only when FAQs are enabled", async () => {
   const render = (faqLaunch) => engine.parseAndRender(BLOCK, {
     app: { metafields: { whatsapp_button: {
       settings: { value: { ...BASE_CFG, plan: "free" } }, faq_launch: { value: faqLaunch },
@@ -181,11 +181,23 @@ test("the storefront loads the FAQ widget only when a support mode is enabled", 
     product: LIQUID_PRODUCT,
   });
   assert.doesNotMatch(await render(undefined), /whatsapp-faq\.js|data-faq-mode/);
-  assert.doesNotMatch(await render({ enabled: true, mode: "direct" }), /whatsapp-faq\.js|data-faq-mode/);
+  assert.doesNotMatch(await render({ enabled: false, mode: "menu" }), /whatsapp-faq\.js|data-faq-mode/);
   const html = await render({ enabled: true, mode: "menu" });
   assert.match(html, /data-faq-mode="menu"/);
+  assert.equal((html.match(/id="wa-chat-button"/g) ?? []).length, 1);
+  assert.doesNotMatch(html, /id="wa-faq-button"/);
   assert.match(html, /data-faq-shop="Sample Store"/);
   assert.match(html, /<script type="module" src="https:\/\/cdn\.example\/whatsapp-faq\.js"/);
+});
+
+test("the floating launcher applies uploaded SVG, color, radius, and disabled bubbles", async () => {
+  const result = await click({ cfg: { plan: "free", appearance: {
+    color: "#ffffff", ink: "#172932", radius: 0, bubbles: false,
+    svg: '<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0L2 2"/></svg>',
+  } } });
+  assert.match(result.html, /--wa-bg:#ffffff;--wa-fg:#172932;--wa-custom-radius:0px/);
+  assert.match(result.html, /src="data:image\/svg\+xml,%3Csvg/);
+  assert.doesNotMatch(result.html, /class="wa-bubbles"/);
 });
 
 /**

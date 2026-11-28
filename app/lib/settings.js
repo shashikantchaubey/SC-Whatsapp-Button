@@ -7,6 +7,8 @@
  * with zero API calls from the storefront.
  */
 
+import { sanitizeButtonAppearance } from "./button-appearance.js";
+
 export const METAFIELD_NAMESPACE = "whatsapp_button";
 export const METAFIELD_KEY = "settings";
 export const SETTINGS_VERSION = 1;
@@ -99,6 +101,7 @@ export const DEFAULT_SETTINGS = {
   icon: "classic",
   size: "medium",
   label: "",
+  appearance: sanitizeButtonAppearance(),
   message: "Hi! I have a question about your store.",
   showDesktop: true,
   showMobile: true,
@@ -183,6 +186,7 @@ export function sanitizeSettings(input, { plan, existing = DEFAULT_SETTINGS }) {
     icon: oneOf(i.icon, ICON_STYLES, d.icon),
     size: oneOf(i.size, SIZES, d.size),
     label: str(i.label, LIMITS.label),
+    appearance: sanitizeButtonAppearance(i.appearance ?? existing.appearance),
     message: str(i.message, LIMITS.message),
     showDesktop: bool(i.showDesktop, true),
     showMobile: bool(i.showMobile, true),
@@ -213,6 +217,7 @@ export function withDefaults(stored) {
   return {
     ...DEFAULT_SETTINGS,
     ...s,
+    appearance: sanitizeButtonAppearance(s.appearance),
     position: {
       desktop: { ...defaultPosition(), ...s.position?.desktop },
       mobile: { ...defaultPosition(), ...s.position?.mobile },

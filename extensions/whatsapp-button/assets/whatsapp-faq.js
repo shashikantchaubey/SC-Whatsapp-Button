@@ -7,10 +7,13 @@ const style = `
   button, a { font: inherit; }
   button { cursor: pointer; }
   button:focus-visible, a:focus-visible { outline: 2px solid #127b5e; outline-offset: 3px; }
-  .menu { display: grid; gap: 7px; padding: 8px; border-radius: 12px; background: #fff; box-shadow: 0 6px 30px #062c252f; }
-  .menu button, .choices button { text-align: start; border: 1px solid #cfe2da; border-radius: 8px; background: #fff; color: #174c3e; padding: 8px 12px; }
-  .close-menu { transition: transform .18s; }
-  .close-menu:hover { transform: rotate(-4deg); }
+  .menu { display: grid; gap: 10px; }
+  .menu button { display: flex; align-items: center; justify-content: flex-end; gap: 0; border: 0; background: transparent; padding: 0; }
+  .shortcut-label { background: #fff; color: #18342c; padding: 9px 14px; border: 1px solid #dce9e1; border-radius: 12px; box-shadow: 0 3px 8px #062c2516; }
+  .shortcut-icon { position: relative; display: grid; place-items: center; width: var(--shortcut-size,44px); height: var(--shortcut-size,44px); background: var(--shortcut,#087b58); color: var(--shortcut-ink,#fff); border-radius: var(--shortcut-radius,50%); font-weight: 700; font-size: 19px; }
+  .shortcut-icon svg, .shortcut-icon img { width: 55%; height: 55%; }
+  .menu button + button .shortcut-icon { background: #25d366; color: #18342c; border-radius: 50%; }
+  .choices button { text-align: start; border: 1px solid #cfe2da; border-radius: 8px; background: #fff; color: #174c3e; padding: 8px 12px; }
   .chat { width: var(--width,360px); max-width: calc(100vw - 24px); border-radius: var(--radius,16px); overflow: hidden; background: var(--chat,#f3f7f5); box-shadow: 0 10px 34px #062c2538; }
   .local .chat { width: 100%; max-width: none; }
   header { background: var(--header,#075e54); color: var(--header-ink,#fff); padding: 10px; display: flex; align-items: center; gap: 8px; }
@@ -26,6 +29,8 @@ const style = `
   .actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding-top: 4px; }
   .continue { text-decoration: none; border-radius: 8px; padding: 8px 10px; background: var(--primary,#087b58); color: var(--primary-ink,#fff); }
   .again { border: 0; background: transparent; color: #174c3e; text-decoration: underline; min-height: 36px; }
+  .footer-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; padding: 8px var(--gap,12px); background: #fff; }
+  .shortcut-bubbles::after { content: ""; position: absolute; width: 7px; height: 7px; bottom: 85%; right: 18%; border-radius: 50%; background: var(--shortcut,#087b58); opacity: 0; pointer-events: none; }
   .branding { padding: 5px 10px; text-align: center; font-size: 11px; background: #fff; color: #34544a; }
   .dots span { display: inline-block; opacity: .6; padding: 0 2px; }
   @media(prefers-reduced-motion:no-preference) {
@@ -33,9 +38,11 @@ const style = `
     .dots span { animation: wa-dot .65s alternate infinite; }
     .dots span:nth-child(2) { animation-delay: .15s; }
     .dots span:nth-child(3) { animation-delay: .3s; }
+    .shortcut-bubbles::after { animation: wa-shortcut-bubble 1.6s ease-out 2; }
   }
   @keyframes wa-dot { to { opacity: 1; transform: translateY(-3px); } }
   @keyframes wa-show { from { opacity: 0; transform: translateY(5px); } }
+  @keyframes wa-shortcut-bubble { 30% { opacity: .8; } 100% { opacity: 0; transform: translate(5px,-14px) scale(.5); } }
 `;
 
 function node(doc, tag, text, className) {
@@ -78,6 +85,8 @@ export function mountFaqWidget(host, { trigger, getConfig, mode, number, default
   let panel;
   let transcript;
   let choices;
+  let footer;
+  let selectedFaq;
   let busy = false;
   let current = "closed";
   let request = 0;
@@ -120,6 +129,7 @@ export function mountFaqWidget(host, { trigger, getConfig, mode, number, default
     if (menu) menu.hidden = true;
     if (panel) panel.hidden = true;
     trigger.setAttribute("aria-expanded", "false");
+    if (trigger.classList.contains("wa-btn")) trigger.setAttribute("aria-label", trigger.dataset.faqOriginalLabel);
     if (focus) trigger.focus();
   }
 
@@ -131,8 +141,8 @@ export function mountFaqWidget(host, { trigger, getConfig, mode, number, default
 
   function scroll() { transcript.scrollTop = transcript.scrollHeight; }
 
-  function actions(faq) {
-    const group = node(doc, "div", "", "actions");
+  function refreshFooter() {
+    const faq = selectedFaq;
     const link = node(doc, "a", config.whatsappLabel, "continue");
     const url = faqWhatsAppUrl(number, faq?.message || defaultMessage, context, faq);
     if (url) {
@@ -148,9 +158,15 @@ export function mountFaqWidget(host, { trigger, getConfig, mode, number, default
           onDirect(event, faq);
         }
       });
-      group.append(link);
+      footer.replaceChildren(link, button("Close", () => close(true), "again"));
+    } else {
+      footer.replaceChildren(button("Close", () => close(true), "again"));
     }
-    if (faq) group.append(button("Ask another question", () => {
+  }
+
+  function offerAnotherQuestion() {
+    const group = node(doc, "div", "", "actions");
+    group.append(button("Ask another question", () => {
       choices.hidden = false;
       transcript.append(choices);
       choices.querySelector("button")?.focus();
@@ -174,7 +190,9 @@ export function mountFaqWidget(host, { trigger, getConfig, mode, number, default
     function finish(answer) {
       answer.removeAttribute("aria-hidden");
       if (config.followUp) bubble(config.followUp);
-      actions(faq);
+      selectedFaq = faq;
+      offerAnotherQuestion();
+      refreshFooter();
       history = [...history, faq.id].slice(-20);
       if (!preview) {
         try {
@@ -217,8 +235,32 @@ export function mountFaqWidget(host, { trigger, getConfig, mode, number, default
     surface.style.setProperty("--gap", `${a.spacing}px`);
     menu = node(doc, "div", "", "menu");
     menu.setAttribute("aria-label", "Support options");
-    menu.append(button(`💬 ${config.faqLabel}`, () => open("faq", true)),
-      button(`↗ ${config.whatsappLabel}`, onDirect), button("× Close menu", () => close(true), "close-menu"));
+    const appearance = config.appearance ?? {};
+    const shortcutColor = appearance.color || config.color;
+    surface.style.setProperty("--shortcut", shortcutColor);
+    surface.style.setProperty("--shortcut-ink", ink(shortcutColor));
+    surface.style.setProperty("--shortcut-radius", appearance.radius == null ? "50%" : `${appearance.radius}px`);
+    surface.style.setProperty("--shortcut-size", `${({ small: 38, medium: 44, large: 52 })[config.size] || 44}px`);
+    const shortcut = (label, kind, action) => {
+      const item = button("", action);
+      const glyph = node(doc, "span", kind === "faq" ? "?" : "↗", "shortcut-icon");
+      if (kind === "faq" && appearance.bubbles) glyph.classList.add("shortcut-bubbles");
+      glyph.setAttribute("aria-hidden", "true");
+      if (kind === "faq" && appearance.svg) {
+        const image = node(doc, "img");
+        image.alt = "";
+        image.src = `data:image/svg+xml,${encodeURIComponent(appearance.svg)}`;
+        glyph.replaceChildren(image);
+      }
+      if (kind === "chat") {
+        const icon = trigger.querySelector("svg, img");
+        if (icon) glyph.replaceChildren(icon.cloneNode(true));
+      }
+      item.append(node(doc, "span", label, "shortcut-label"), glyph);
+      return item;
+    };
+    menu.append(shortcut(config.faqLabel, "faq", () => open("faq", true)),
+      shortcut(config.whatsappLabel, "chat", onDirect));
     panel = node(doc, "section", "", "chat");
     panel.setAttribute("role", "dialog");
     panel.setAttribute("aria-label", config.name || context.shop_name || "Store support");
@@ -244,7 +286,8 @@ export function mountFaqWidget(host, { trigger, getConfig, mode, number, default
     transcript.setAttribute("role", "log");
     transcript.setAttribute("aria-live", "polite");
     transcript.setAttribute("aria-label", "Conversation");
-    panel.append(header, transcript);
+    footer = node(doc, "div", "", "footer-actions");
+    panel.append(header, transcript, footer);
     if (!a.hideBranding) panel.append(node(doc, "footer", "Powered by SC WhatsApp Button", "branding"));
     if (config.welcome) bubble(config.welcome);
     for (const id of history) {
@@ -253,12 +296,13 @@ export function mountFaqWidget(host, { trigger, getConfig, mode, number, default
       bubble(faq.question, true);
       bubble(faq.answer);
       if (config.followUp) bubble(config.followUp);
-      actions(faq);
+      selectedFaq = faq;
+      offerAnotherQuestion();
     }
     choices = node(doc, "div", "", "choices");
     for (const faq of config.faqs) choices.append(button(faq.question, () => selectFaq(faq)));
     if (config.faqs.length) transcript.append(choices);
-    actions();
+    refreshFooter();
     panel.hidden = true;
     menu.hidden = true;
     surface.append(menu, panel);
@@ -282,8 +326,9 @@ export function mountFaqWidget(host, { trigger, getConfig, mode, number, default
     current = next;
     menu.hidden = next !== "menu";
     panel.hidden = next !== "faq";
-    place();
     trigger.setAttribute("aria-expanded", String(current !== "closed"));
+    if (trigger.classList.contains("wa-btn") && current !== "closed") trigger.setAttribute("aria-label", "Close support");
+    place();
     if (next === "faq" && current === "faq" && before !== "faq") {
       onEvent("widget_open");
       scroll();
@@ -305,6 +350,7 @@ export function mountFaqWidget(host, { trigger, getConfig, mode, number, default
   }
   if (mode === "menu") {
     listen(trigger, "pointerenter", (event) => {
+      if (preview && host.closest('[data-device="mobile"]')) return;
       if (event.pointerType === "mouse" && view.matchMedia("(hover: hover)").matches && current === "closed") open("menu", false);
     });
     listen(trigger, "pointerleave", delayedClose);
@@ -324,6 +370,7 @@ export function mountFaqWidget(host, { trigger, getConfig, mode, number, default
     view.clearTimeout(closeTimer);
     view.clearTimeout(timer);
     view.clearInterval(timer);
+    trigger.removeAttribute("aria-expanded");
     shadow.replaceChildren();
   } };
 }
@@ -332,19 +379,12 @@ function boot() {
   const trigger = document.querySelector("#wa-chat-button[data-faq-mode]");
   if (!trigger || trigger.dataset.faqMounted) return;
   trigger.dataset.faqMounted = "true";
-  const { faqMode, faqShop, faqProduct, faqProductUrl, faqPosition, faqSize, faqColor } = trigger.dataset;
-  if (faqPosition && faqPosition !== "inherit") {
-    trigger.classList.remove("wa--dl", "wa--dr", "wa--ml", "wa--mr");
-    trigger.classList.add(...(faqPosition === "bottom-left" ? ["wa--dl", "wa--ml"] : ["wa--dr", "wa--mr"]));
-  }
-  if (faqSize && faqSize !== "inherit") {
-    trigger.classList.remove("wa--small", "wa--medium", "wa--large");
-    trigger.classList.add(`wa--${faqSize}`);
-  }
-  if (faqColor) {
-    trigger.style.setProperty("--wa-bg", faqColor);
-    trigger.style.setProperty("--wa-fg", ink(faqColor));
-  }
+  const { faqMode, faqShop, faqProduct, faqProductUrl } = trigger.dataset;
+  trigger.dataset.faqOriginalLabel = "Open support options";
+  trigger.setAttribute("aria-label", trigger.dataset.faqOriginalLabel);
+  const closeIcon = node(document, "span", "×", "wa-launch-close");
+  closeIcon.setAttribute("aria-hidden", "true");
+  trigger.append(closeIcon);
   const host = document.createElement("div");
   document.body.append(host);
   trigger.removeAttribute("data-wa-event");

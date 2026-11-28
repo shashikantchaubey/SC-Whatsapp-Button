@@ -21,6 +21,8 @@ import { DeviceToggle } from "../components/DeviceToggle";
 import { WhatsAppButtonVisual } from "../components/WhatsAppButtonVisual";
 import { SmartMessageField } from "../components/SmartMessageField";
 import { OrderSettings } from "../components/OrderSettings";
+import { ButtonAppearanceFields } from "../components/ButtonAppearanceFields";
+import { EmbeddedFaqSettings } from "../components/FaqSettingsPanel";
 import { renderExample, stripVariables } from "../lib/messages";
 
 export const loader = async ({ request }) => {
@@ -92,7 +94,7 @@ const POSITION_LABELS = {
   "bottom-left": "Bottom left",
 };
 
-const STEPS = ["WhatsApp number", "Chat button", "Orders & FAQs", "Analytics"];
+const STEPS = ["WhatsApp number", "Product orders", "FAQs", "Chat on WhatsApp", "Analytics"];
 
 export default function Settings() {
   const { settings: initial, shop, apiKey, locales, embedEnabled, upgradeUrl } =
@@ -105,6 +107,9 @@ export default function Settings() {
   const [form, setForm] = useState(initial);
   const [device, setDevice] = useState("desktop");
   const [step, setStep] = useState(0);
+  const [faqVisited, setFaqVisited] = useState(false);
+  const [faqSaved, setFaqSaved] = useState(false);
+  useEffect(() => { if (step === 2) setFaqVisited(true); }, [step]);
   const [phoneTouched, setPhoneTouched] = useState(false);
   // Premium: one extra message/label per non-primary published language.
   const otherLocales = locales.filter((l) => !l.primary);
@@ -179,8 +184,8 @@ export default function Settings() {
   // ---- Onboarding (uses SAVED data, not unsaved edits) ----
   const numberDone = !validatePhone(saved.countryCode, saved.phone);
   const embedDone = embedEnabled === true;
-  const complete = [numberDone, saved.enabled && numberDone && embedDone,
-    saved.order.enabled && numberDone, saved.analyticsEnabled && embedDone];
+  const complete = [numberDone, saved.order.enabled && numberDone, faqSaved,
+    saved.enabled && numberDone && embedDone, saved.analyticsEnabled && embedDone];
 
   const embedUrl = `https://${shop}/admin/themes/current/editor?context=apps&activateAppId=${apiKey}/whatsapp-button`;
 
@@ -202,7 +207,7 @@ export default function Settings() {
       <nav className="wa-step-nav" aria-label="Settings steps">
         {STEPS.map((label, index) => (
           <button key={label} type="button" aria-current={step === index ? "step" : undefined}
-            aria-label={complete[index] ? `${label}, ${index === 2 ? "settings saved" : "complete"}` : label}
+            aria-label={complete[index] ? `${label}, ${index === 1 ? "settings saved" : "complete"}` : label}
             onClick={() => setStep(index)}>
             <span aria-hidden="true" className={complete[index] ? "wa-step-done" : ""}>
               {complete[index] ? "✓" : index + 1}
@@ -257,6 +262,15 @@ export default function Settings() {
       </div>
 
       <div className="wa-step-content" hidden={step !== 1}>
+        {complete[1] && <s-banner tone="success">Order settings saved. Add the app block to your product template to show the button.</s-banner>}
+        <OrderSettings form={form} set={set} apiKey={apiKey} shop={shop} />
+      </div>
+
+      {faqVisited && <div className="wa-step-content" hidden={step !== 2}>
+        <EmbeddedFaqSettings onStatus={setFaqSaved} />
+      </div>}
+
+      <div className="wa-step-content" hidden={step !== 3}>
         <s-section heading="Publish your chat button">
           <s-stack direction="block" gap="small">
             <s-text>{numberDone ? "✓ WhatsApp number saved" : "Save your WhatsApp number below"}</s-text>
@@ -266,7 +280,6 @@ export default function Settings() {
             </s-button>
             <s-switch label="Show the floating WhatsApp chat button" checked={form.enabled}
               onChange={(event) => set({ enabled: event.currentTarget.checked })} />
-            <s-link href="/app/faq">Set up Smart FAQ Chatbot</s-link>
           </s-stack>
         </s-section>
 
@@ -379,6 +392,10 @@ export default function Settings() {
             </s-stack>
           </s-stack>
         </s-section>
+        <s-section heading="Floating button appearance">
+          <ButtonAppearanceFields value={form.appearance}
+            onChange={(value) => set({ appearance: { ...form.appearance, ...value } })} />
+        </s-section>
         <details className="wa-message-details">
           <summary>Chat messages</summary>
           {/* 3. Preset message (+ Premium variable chips) */}
@@ -471,21 +488,7 @@ export default function Settings() {
         </details>
       </div>
 
-      <div className="wa-step-content" hidden={step !== 2}>
-        {complete[2] && <s-banner tone="success">Order settings saved. Add the app block to your product template to show the button.</s-banner>}
-        <OrderSettings form={form} set={set} apiKey={apiKey} shop={shop} />
-        <s-section heading="Smart FAQ Chatbot (optional)">
-          <s-stack direction="block" gap="small">
-            <s-paragraph>Give shoppers quick answers before they open WhatsApp. You can skip this and go straight to Analytics.</s-paragraph>
-            <s-stack direction="inline" gap="small">
-              <s-button href="/app/faq?section=questions">Add or edit FAQs</s-button>
-              <s-link href="/app/faq">Chatbot on/off and button mode</s-link>
-            </s-stack>
-          </s-stack>
-        </s-section>
-      </div>
-
-      <div className="wa-step-content" hidden={step !== 3}>
+      <div className="wa-step-content" hidden={step !== 4}>
         <s-section heading="Storefront analytics">
           <s-stack direction="block" gap="base">
             <s-switch label="Collect storefront analytics" checked={form.analyticsEnabled}
@@ -503,14 +506,14 @@ export default function Settings() {
       </div>
 
       {/* 7. Live preview (aside: right on wide screens, below on small) */}
-      {step === 1 && (
+      {step === 3 && (
         <s-section slot="aside" heading="Live preview">
           <WhatsAppPreview settings={form} device={device} onDeviceChange={setDevice} />
         </s-section>
       )}
 
       {/* Plan: Shopify hosts the plan page; this is the way to upgrade, downgrade or cancel */}
-      {step === 1 && <s-section slot="aside" heading="Your plan">
+      {step === 3 && <s-section slot="aside" heading="Your plan">
         <s-stack direction="block" gap="base">
           <s-text>
             {locked

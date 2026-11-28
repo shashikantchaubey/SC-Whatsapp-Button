@@ -55,7 +55,11 @@
   border-radius: calc(var(--wa-size) / 2);
 }
 .wa--minimal.wa--has-label { padding: 0; }
-
+.wa-btn[aria-expanded="true"] .wa-launch-close { display: grid; }
+.wa-btn[aria-expanded="true"] > :not(.wa-launch-close) { display: none; }
+.wa-launch-close { display: none; place-items: center; line-height: 1; font-size: 1.85em; }
+.wa-btn { border-radius: var(--wa-custom-radius, var(--wa-radius)); }
+.wa--has-label { border-radius: var(--wa-custom-radius, calc(var(--wa-size) / 2)); }
 /* ---- Desktop position (also the base for all widths) ---- */
 .wa--dr { right: var(--wa-d-side, 20px); }
 .wa--dl { left: var(--wa-d-side, 20px); }

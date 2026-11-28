@@ -1,18 +1,16 @@
+import { sanitizeButtonAppearance } from "./button-appearance.js";
+
 export const FAQ_LIMIT = 2;
-export const FAQ_MODES = [
-  ["direct", "Direct WhatsApp"],
-  ["menu", "Smart Support Menu"],
-  ["faq", "Direct FAQ Chat"],
-];
 export const FAQ_ADVANCED = {
   avatar: "", headerColor: "#075e54", background: "#f3f7f5",
   customerColor: "#dcf8c6", assistantColor: "#ffffff",
   width: 360, radius: 16, spacing: 12, speed: 18, hideBranding: false,
 };
 export const FAQ_DEFAULTS = {
-  enabled: false, mode: "direct", name: "", welcome: "Hi there! 👋 How can we help you today?",
+  enabled: true, mode: "menu", name: "", welcome: "Hi there! 👋 How can we help you today?",
   followUp: "Still need help?", whatsappLabel: "Chat on WhatsApp", faqLabel: "Quick Answers",
   color: "#087b58", position: "inherit", size: "inherit", advanced: FAQ_ADVANCED, faqs: [],
+  appearance: sanitizeButtonAppearance(),
 };
 export const FAQ_ID = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
 const clean = (value, max, fallback = "") => typeof value === "string" ? value.trim().slice(0, max) : fallback;
@@ -63,7 +61,7 @@ export function sanitizeFaqConfig(input, saved = FAQ_DEFAULTS, premium = false) 
   const d = FAQ_ADVANCED;
   return {
     enabled: input.enabled === true,
-    mode: option(input.mode, FAQ_MODES.map(([mode]) => mode), "direct"),
+    mode: "menu",
     name: clean(input.name, 60), welcome: clean(input.welcome, 500, FAQ_DEFAULTS.welcome),
     followUp: clean(input.followUp, 240, FAQ_DEFAULTS.followUp),
     whatsappLabel: clean(input.whatsappLabel, 40) || FAQ_DEFAULTS.whatsappLabel,
@@ -71,6 +69,7 @@ export function sanitizeFaqConfig(input, saved = FAQ_DEFAULTS, premium = false) 
     color: color(input.color, FAQ_DEFAULTS.color),
     position: option(input.position, ["inherit", "bottom-left", "bottom-right"], "inherit"),
     size: option(input.size, ["inherit", "small", "medium", "large"], "inherit"),
+    appearance: sanitizeButtonAppearance(input.appearance ?? saved.appearance),
     advanced: premium ? {
       avatar: httpsUrl(a.avatar), headerColor: color(a.headerColor, d.headerColor),
       background: color(a.background, d.background), customerColor: color(a.customerColor, d.customerColor),

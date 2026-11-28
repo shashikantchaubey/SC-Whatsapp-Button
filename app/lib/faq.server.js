@@ -1,9 +1,15 @@
 import db from "../db.server";
 import { FAQ_DEFAULTS } from "./faq";
+import { sanitizeButtonAppearance } from "./button-appearance";
 
 export async function loadFaq(shop) {
   const row = await db.faqConfiguration.findUnique({ where: { shop } });
-  return { config: row?.config ?? FAQ_DEFAULTS, revision: row?.revision ?? 0 };
+  const config = row?.config ?? FAQ_DEFAULTS;
+  return {
+    config: { ...config, mode: "menu",
+      appearance: sanitizeButtonAppearance(config.appearance) },
+    revision: row?.revision ?? 0,
+  };
 }
 
 export async function storeFaq(shop, config, revision) {

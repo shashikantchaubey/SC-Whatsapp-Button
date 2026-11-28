@@ -97,7 +97,6 @@
 {%- endif -%}
 
 {%- if show -%}
-
 {{ 'whatsapp-button.css' | asset_url | stylesheet_tag }}
 {{ 'whatsapp-bubbles.css' | asset_url | stylesheet_tag }}
 
@@ -107,21 +106,18 @@
     {%- unless cfg.showDesktop != false %} wa--hide-desktop{% endunless -%}
     {%- unless cfg.showMobile != false %} wa--hide-mobile{% endunless -%}
     {%- if label != blank %} wa--has-label{% endif %}"
-  style="--wa-d-bottom:{{ d_bottom | plus: 0 }}px;--wa-d-side:{{ d_off | plus: 0 }}px;--wa-m-bottom:{{ m_bottom | plus: 0 }}px;--wa-m-side:{{ m_off | plus: 0 }}px;--wa-extra:{{ block.settings.extra_bottom | default: 0 }}px;--wa-z:{{ block.settings.z_index | default: 999 }};"
+  style="--wa-d-bottom:{{ d_bottom | plus: 0 }}px;--wa-d-side:{{ d_off | plus: 0 }}px;--wa-m-bottom:{{ m_bottom | plus: 0 }}px;--wa-m-side:{{ m_off | plus: 0 }}px;--wa-extra:{{ block.settings.extra_bottom | default: 0 }}px;--wa-z:{{ block.settings.z_index | default: 999 }};{% if cfg.appearance.color != blank %}--wa-bg:{{ cfg.appearance.color | escape }};--wa-fg:{{ cfg.appearance.ink | default: "#fff" | escape }};{% endif %}{% if cfg.appearance.radius != nil %}--wa-custom-radius:{{ cfg.appearance.radius | plus: 0 }}px;{% endif %}"
   href="{{ wa_url }}"
   target="_blank"
   rel="noopener noreferrer"
   aria-label="{{ aria | escape }} {{ 'opens_new_tab' | t }}"
   data-wa-number="{{ number | escape }}"
   data-wa-event="chat"
-  {% if faq_launch.enabled == true and faq_launch.mode != 'direct' %}
-    data-faq-mode="{{ faq_launch.mode | escape }}"
+  {% if faq_launch.enabled == true %}
+    data-faq-mode="menu"
     data-faq-shop="{{ shop.name | escape }}"
     data-faq-product="{{ product.title | escape }}"
     data-faq-product-url="{% if product %}{{ product.url | prepend: request.origin | escape }}{% endif %}"
-    data-faq-position="{{ faq_launch.position | escape }}"
-    data-faq-size="{{ faq_launch.size | escape }}"
-    data-faq-color="{{ faq_launch.color | escape }}"
     data-faq-default="{{ faq_message | escape }}"
   {% endif %}
   data-wa-locale="{{ request.locale.iso_code | escape }}"
@@ -132,13 +128,17 @@
   data-wa-primary="{{ cfg.primaryLocale | default: 'en' | escape }}"
   {%- endif %}
 >
-  <span class="wa-bubbles" aria-hidden="true"></span>
-  {%- render 'wa-icon' -%}
+  {%- unless cfg.appearance.bubbles == false -%}<span class="wa-bubbles" aria-hidden="true"></span>{%- endunless -%}
+  {%- if cfg.appearance.svg != blank -%}
+    <img class="wa-btn__icon" alt="" width="32" height="32" src="data:image/svg+xml,{{ cfg.appearance.svg | url_encode | replace: '+', '%20' }}">
+  {%- else -%}
+    {%- render 'wa-icon' -%}
+  {%- endif -%}
   {%- if label != blank -%}
     <span class="wa-btn__label">{{ label | escape }}</span>
   {%- endif -%}
 </a>
-{% if faq_launch.enabled == true and faq_launch.mode != 'direct' %}
+{% if faq_launch.enabled == true %}
   <script type="module" src="{{ 'whatsapp-faq.js' | asset_url }}"></script>
 {% endif %}
 

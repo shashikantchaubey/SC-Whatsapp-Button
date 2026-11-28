@@ -1,10 +1,11 @@
 import { ICON_STYLE_DEFS, SIZE_PX, WA_GLYPH_PATH } from "../lib/icons";
+import { buttonInk, iconImageUrl } from "../lib/button-appearance";
 
 /**
  * Renders the button exactly like the storefront: icon circle + optional label pill.
  * `size` is a key of SIZE_PX, or pass `px` to force a diameter (icon cards).
  */
-export function WhatsAppButtonVisual({ icon, size = "medium", px, label = "", animated = false }) {
+export function WhatsAppButtonVisual({ icon, size = "medium", px, label = "", animated = false, appearance }) {
   const def = ICON_STYLE_DEFS[icon] ?? ICON_STYLE_DEFS.classic;
   const d = px ?? SIZE_PX[size] ?? SIZE_PX.medium;
   const glyph = icon === "minimal" ? d : Math.round(d * 0.55);
@@ -17,10 +18,10 @@ export function WhatsAppButtonVisual({ icon, size = "medium", px, label = "", an
         position: "relative",
         alignItems: "center",
         gap: 8,
-        background: def.bg,
-        color: def.fg,
+        background: appearance?.color || def.bg,
+        color: buttonInk(appearance?.color) || def.fg,
         border: def.border,
-        borderRadius: label ? Math.round(d / 2) : def.radius,
+        borderRadius: appearance?.radius ?? (label ? Math.round(d / 2) : def.radius),
         boxShadow: shadow,
         height: d,
         minWidth: d,
@@ -35,7 +36,7 @@ export function WhatsAppButtonVisual({ icon, size = "medium", px, label = "", an
       }}
     >
       {animated && <span className="wa-bubbles" aria-hidden="true" />}
-      <svg
+      {appearance?.svg ? <img src={iconImageUrl(appearance.svg)} alt="" width={glyph} height={glyph} /> : <svg
         viewBox="0 0 32 32"
         width={glyph}
         height={glyph}
@@ -43,7 +44,7 @@ export function WhatsAppButtonVisual({ icon, size = "medium", px, label = "", an
         aria-hidden="true"
       >
         <path d={WA_GLYPH_PATH} />
-      </svg>
+      </svg>}
       {label ? <span>{label}</span> : null}
     </span>
   );

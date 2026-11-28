@@ -83,9 +83,9 @@ The app has no plans page of its own: the **Plans** menu item and the Upgrade bu
 
 1. Save your WhatsApp number and enable the **WhatsApp Chat Button** app
    embed in the live theme.
-2. Open **Smart FAQ**, add your store’s questions and answers, then choose
-   **Smart Support Menu** or **Direct FAQ Chat** and save. Direct WhatsApp
-   retains the existing behavior.
+2. Open **FAQs** in Step 3, add your store’s questions and answers, and save.
+   The toggle starts on for new FAQ settings. With FAQs enabled, the floating
+   WhatsApp button opens a support menu. With FAQs off, it opens WhatsApp directly.
 3. Enable storefront analytics separately to receive FAQ activity. Use the
    FAQ Analytics tab for counts and Premium question rankings.
 
