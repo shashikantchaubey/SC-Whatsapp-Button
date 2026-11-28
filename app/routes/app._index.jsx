@@ -92,17 +92,19 @@ const POSITION_LABELS = {
   "bottom-left": "Bottom left",
 };
 
+const STEPS = ["WhatsApp number", "Chat button", "Product orders", "Analytics"];
+
 export default function Settings() {
   const { settings: initial, shop, apiKey, locales, embedEnabled, upgradeUrl } =
     useLoaderData();
   const fetcher = useFetcher();
-  const dismissFetcher = useFetcher();
   const revalidator = useRevalidator();
   const shopify = useAppBridge();
 
   const [saved, setSaved] = useState(initial);
   const [form, setForm] = useState(initial);
   const [device, setDevice] = useState("desktop");
+  const [step, setStep] = useState(0);
   const [phoneTouched, setPhoneTouched] = useState(false);
   // Premium: one extra message/label per non-primary published language.
   const otherLocales = locales.filter((l) => !l.primary);
@@ -165,6 +167,7 @@ export default function Settings() {
 
   const save = () => {
     setPhoneTouched(true);
+    if ((form.enabled || form.order.enabled || form.phone) && validatePhone(form.countryCode, form.phone)) setStep(0);
     const primary = locales.find((l) => l.primary)?.locale;
     fetcher.submit(primary ? { ...form, primaryLocale: primary } : form, { method: "POST", encType: "application/json" });
   };
@@ -176,10 +179,8 @@ export default function Settings() {
   // ---- Onboarding (uses SAVED data, not unsaved edits) ----
   const numberDone = !validatePhone(saved.countryCode, saved.phone);
   const embedDone = embedEnabled === true;
-  const allDone = numberDone && embedDone;
-  const dismissed = initial.onboardingDismissed || dismissFetcher.data?.dismissed;
-  const doneCount = (numberDone ? 1 : 0) + (embedDone ? 1 : 0) + (allDone ? 1 : 0);
-  const mark = (done) => (done ? "✅" : "⬜");
+  const complete = [numberDone, saved.enabled && numberDone && embedDone,
+    saved.order.enabled && numberDone, saved.analyticsEnabled && embedDone];
 
   const embedUrl = `https://${shop}/admin/themes/current/editor?context=apps&activateAppId=${apiKey}/whatsapp-button`;
 
@@ -198,324 +199,308 @@ export default function Settings() {
 
       {serverError && <s-banner tone="critical">{serverError}</s-banner>}
 
-      {/* Setup checklist: hides when dismissed */}
-      {!dismissed && (
-        <s-section heading={allDone ? "You're all set! 🎉" : "Get your button live in 2 minutes"}>
+      <nav className="wa-step-nav" aria-label="Settings steps">
+        {STEPS.map((label, index) => (
+          <button key={label} type="button" aria-current={step === index ? "step" : undefined}
+            aria-label={complete[index] ? `${label}, ${index === 2 ? "settings saved" : "complete"}` : label}
+            onClick={() => setStep(index)}>
+            <span aria-hidden="true" className={complete[index] ? "wa-step-done" : ""}>
+              {complete[index] ? "✓" : index + 1}
+            </span>
+            {label}
+          </button>
+        ))}
+      </nav>
+
+      <div className="wa-step-content" hidden={step !== 0}>
+        {/* 1. WhatsApp number */}
+        <s-section heading="WhatsApp number">
           <s-stack direction="block" gap="base">
-            <s-text color="subdued">{doneCount} of 3 steps complete</s-text>
-            <s-text>{mark(numberDone)} Step 1: Enter your WhatsApp number{numberDone ? "" : " (below)"}</s-text>
-            <s-stack direction="inline" gap="base" alignItems="center">
-              <s-text>{mark(embedDone)} Step 2: Enable the app in your theme</s-text>
-              {!embedDone && (
-                <s-button href={embedUrl} target="_blank">
-                  Enable in theme editor
-                </s-button>
-              )}
-            </s-stack>
-            <s-stack direction="inline" gap="base" alignItems="center">
-              <s-text>{mark(allDone)} Step 3: Done! See it on your store</s-text>
-              {allDone && (
-                <s-button href={`https://${shop}`} target="_blank">
-                  View my store
-                </s-button>
-              )}
+            <s-stack direction="inline" gap="small" alignItems="end">
+              <CountryPicker
+                value={country?.iso ?? ""}
+                onChange={(c) => set({ countryCode: c.dial, countryIso: c.iso })}
+              />
+              <s-box inlineSize="100%">
+                <s-text-field
+                  label="Phone number"
+                  placeholder="98765 43210"
+                  inputMode="tel"
+                  value={form.phone}
+                  error={phoneError ?? undefined}
+                  details="Your number without the country code or leading 0."
+                  onInput={(e) => {
+                    setPhoneTouched(true);
+                    set({ phone: e.currentTarget.value.replace(/\D/g, "") });
+                  }}
+                />
+              </s-box>
             </s-stack>
             <s-box>
               <s-button
-                variant="tertiary"
-                onClick={() =>
-                  dismissFetcher.submit(
-                    { intent: "dismiss-onboarding" },
-                    { method: "POST", encType: "application/json" },
-                  )
-                }
+                href={testUrl}
+                target="_blank"
+                disabled={!!validatePhone(form.countryCode, form.phone)}
               >
-                Dismiss
+                Test this number
               </s-button>
             </s-box>
+            {!locked && form.message.includes("{") && (
+              <s-text color="subdued">
+                The test message uses a sample product. On your store, a shopper
+                on a product page sends that product&apos;s real name, price and
+                variant.
+              </s-text>
+            )}
           </s-stack>
         </s-section>
-      )}
+      </div>
 
-      {/* Warning when the embed is off (checklist already covers this while visible) */}
-      {dismissed && numberDone && embedEnabled === false && (
-        <s-banner tone="warning" heading="Your WhatsApp button isn't showing on your store">
-          <s-paragraph>The app embed is turned off in your live theme.</s-paragraph>
-          <s-button slot="secondary-actions" href={embedUrl} target="_blank">
-            Enable
-          </s-button>
-        </s-banner>
-      )}
-
-      {/* 6. Enable / disable */}
-      <s-section>
-        <s-switch
-          label="Show the WhatsApp button on my store"
-          details="Turn off to hide the button without losing your settings."
-          checked={form.enabled}
-          onChange={(e) => set({ enabled: e.currentTarget.checked })}
-        />
-      </s-section>
-
-      {/* 1. WhatsApp number */}
-      <s-section heading="WhatsApp number">
-        <s-stack direction="block" gap="base">
-          <s-stack direction="inline" gap="small" alignItems="end">
-            <CountryPicker
-              value={country?.iso ?? ""}
-              onChange={(c) => set({ countryCode: c.dial, countryIso: c.iso })}
-            />
-            <s-box inlineSize="100%">
-              <s-text-field
-                label="Phone number"
-                placeholder="98765 43210"
-                inputMode="tel"
-                value={form.phone}
-                error={phoneError ?? undefined}
-                details="Your number without the country code or leading 0."
-                onInput={(e) => {
-                  setPhoneTouched(true);
-                  set({ phone: e.currentTarget.value.replace(/\D/g, "") });
-                }}
-              />
-            </s-box>
-          </s-stack>
-          <s-box>
-            <s-button
-              href={testUrl}
-              target="_blank"
-              disabled={!!validatePhone(form.countryCode, form.phone)}
-            >
-              Test this number
+      <div className="wa-step-content" hidden={step !== 1}>
+        <s-section heading="Publish your chat button">
+          <s-stack direction="block" gap="small">
+            <s-text>{numberDone ? "✓ WhatsApp number saved" : "Save your WhatsApp number below"}</s-text>
+            <s-text>{embedDone ? "✓ App embed enabled on the live theme" : "Enable the app embed and save the live theme"}</s-text>
+            <s-button href={embedDone ? "https://" + shop : embedUrl} target="_blank">
+              {embedDone ? "View storefront" : "Open app embeds"}
             </s-button>
-          </s-box>
-          {!locked && form.message.includes("{") && (
-            <s-text color="subdued">
-              The test message uses a sample product. On your store, a shopper
-              on a product page sends that product&apos;s real name, price and
-              variant.
-            </s-text>
-          )}
-        </s-stack>
-      </s-section>
+            <s-switch label="Show the floating WhatsApp chat button" checked={form.enabled}
+              onChange={(event) => set({ enabled: event.currentTarget.checked })} />
+          </s-stack>
+        </s-section>
 
-      {/* 2. Icon selection */}
-      <OrderSettings form={form} set={set} apiKey={apiKey} shop={shop} />
+        <s-section heading="Button style">
+          <s-grid gridTemplateColumns="repeat(auto-fill, minmax(120px, 1fr))" gap="base">
+            {ICON_STYLES.map((key) => {
+              const selected = form.icon === key;
+              return (
+                <s-clickable
+                  key={key}
+                  onClick={() => set({ icon: key })}
+                  accessibilityLabel={`${ICON_STYLE_DEFS[key].name}${selected ? " (selected)" : ""}`}
+                  border="base"
+                  borderWidth={selected ? "large" : "base"}
+                  borderColor={selected ? "strong" : "base"}
+                  borderRadius="base"
+                  padding="base"
+                  background={selected ? "subdued" : "base"}
+                >
+                  <s-stack direction="block" gap="small-200" alignItems="center">
+                    <WhatsAppButtonVisual icon={key} px={48} />
+                    <s-text type={selected ? "strong" : undefined}>
+                      {ICON_STYLE_DEFS[key].name}
+                    </s-text>
+                  </s-stack>
+                </s-clickable>
+              );
+            })}
+          </s-grid>
+        </s-section>
 
-      <s-section heading="Storefront analytics">
-        <s-stack direction="block" gap="base">
-          <s-switch label="Collect storefront analytics" checked={form.analyticsEnabled}
-            details="The live theme must have the app embed enabled. Events are collected when Shopify allows analytics."
-            onChange={(event) => set({ analyticsEnabled: event.currentTarget.checked })} />
-          <s-link href="/app/analytics">View analytics</s-link>
-        </s-stack>
-      </s-section>
+        {/* 4. Position (per device) */}
+        <s-section heading="Button position">
+          <s-stack direction="block" gap="base">
+            <DeviceToggle value={device} onChange={setDevice} />
 
-      <s-section heading="Button style">
-        <s-grid gridTemplateColumns="repeat(auto-fill, minmax(120px, 1fr))" gap="base">
-          {ICON_STYLES.map((key) => {
-            const selected = form.icon === key;
-            return (
-              <s-clickable
-                key={key}
-                onClick={() => set({ icon: key })}
-                accessibilityLabel={`${ICON_STYLE_DEFS[key].name}${selected ? " (selected)" : ""}`}
-                border="base"
-                borderWidth={selected ? "large" : "base"}
-                borderColor={selected ? "strong" : "base"}
-                borderRadius="base"
-                padding="base"
-                background={selected ? "subdued" : "base"}
-              >
-                <s-stack direction="block" gap="small-200" alignItems="center">
-                  <WhatsAppButtonVisual icon={key} px={48} />
-                  <s-text type={selected ? "strong" : undefined}>
-                    {ICON_STYLE_DEFS[key].name}
-                  </s-text>
-                </s-stack>
-              </s-clickable>
-            );
-          })}
-        </s-grid>
-      </s-section>
+            <s-select
+              label={`Position on ${device}`}
+              value={form.position[device].preset}
+              onChange={(e) => setPos(device, { preset: e.currentTarget.value })}
+            >
+              {Object.entries(POSITION_LABELS).map(([value, text]) => (
+                <s-option key={value} value={value}>
+                  {text}
+                </s-option>
+              ))}
+            </s-select>
 
-      {/* 3. Preset message (+ Premium variable chips) */}
-      <s-section heading="Message">
-        <SmartMessageField
-          label="Message customers send when they click the button"
-          value={form.message}
-          onChange={(message) => set({ message })}
-          locked={locked}
-        />
-      </s-section>
+            <s-switch
+              label="Custom position"
+              checked={form.position[device].custom}
+              onChange={(e) => setPos(device, { custom: e.currentTarget.checked })}
+            />
+            {form.position[device].custom && (
+              <s-grid gridTemplateColumns="1fr 1fr" gap="base">
+                <s-number-field
+                  label="Distance from bottom (px)"
+                  min={0}
+                  max={LIMITS.offset}
+                  value={String(form.position[device].bottom)}
+                  onInput={(e) =>
+                    setPos(device, { bottom: Number(e.currentTarget.value) || 0 })
+                  }
+                />
+                <s-number-field
+                  label="Distance from side (px)"
+                  min={0}
+                  max={LIMITS.offset}
+                  value={String(form.position[device].side)}
+                  onInput={(e) =>
+                    setPos(device, { side: Number(e.currentTarget.value) || 0 })
+                  }
+                />
+              </s-grid>
+            )}
+          </s-stack>
+        </s-section>
 
-      {/* Premium: Smart Messages. Shown (locked) on the free plan to drive upgrades. */}
-      <s-section heading={locked ? "Smart Messages (Premium)" : "Smart Messages"}>
-        <s-stack direction="block" gap="base">
-          {locked && (
-            <s-banner tone="info" heading="Upgrade to unlock Smart Messages">
-              <s-paragraph>
-                Insert the product name, price, variant, link or cart total into
-                the message, and reply in each shopper&apos;s language.
-              </s-paragraph>
-              {upgradeUrl && (
-                <s-button slot="secondary-actions" href={upgradeUrl} target="_top">
-                  Upgrade
-                </s-button>
-              )}
-            </s-banner>
-          )}
+        {/* 5. Basic look */}
+        <s-section heading="Look and visibility">
+          <s-stack direction="block" gap="base">
+            <s-select
+              label="Button size"
+              value={form.size}
+              onChange={(e) => set({ size: e.currentTarget.value })}
+            >
+              <s-option value="small">Small</s-option>
+              <s-option value="medium">Medium</s-option>
+              <s-option value="large">Large</s-option>
+            </s-select>
+            <s-text-field
+              label="Label text (optional)"
+              placeholder="Chat with us"
+              maxLength={LIMITS.label}
+              value={form.label}
+              onInput={(e) => set({ label: e.currentTarget.value })}
+            />
+            <s-stack direction="block" gap="small-200">
+              <s-text type="strong">Show on</s-text>
+              <s-checkbox
+                label="Desktop"
+                checked={form.showDesktop}
+                onChange={(e) => set({ showDesktop: e.currentTarget.checked })}
+              />
+              <s-checkbox
+                label="Mobile"
+                checked={form.showMobile}
+                onChange={(e) => set({ showMobile: e.currentTarget.checked })}
+              />
+            </s-stack>
+          </s-stack>
+        </s-section>
+        <details className="wa-message-details">
+          <summary>Chat messages</summary>
+          {/* 3. Preset message (+ Premium variable chips) */}
+          <s-section heading="Message">
+            <SmartMessageField
+              label="Message customers send when they click the button"
+              value={form.message}
+              onChange={(message) => set({ message })}
+              locked={locked}
+            />
+          </s-section>
 
-          <s-text-area
-            label="Message for non-product pages"
-            details="Used on pages without a product, like the home page. Leave empty to use the main message."
-            rows={2}
-            maxLength={LIMITS.message}
-            disabled={locked}
-            value={form.fallbackMessage}
-            onInput={(e) => set({ fallbackMessage: e.currentTarget.value })}
-          />
-
-          {/* Hidden entirely for single-language stores */}
-          {otherLocales.length > 0 && (
+          {/* Premium: Smart Messages. Shown (locked) on the free plan to drive upgrades. */}
+          <s-section heading={locked ? "Smart Messages (Premium)" : "Smart Messages"}>
             <s-stack direction="block" gap="base">
-              <s-divider />
-              <s-stack direction="inline" gap="small-200" alignItems="center">
-                {locked && <s-icon type="lock" />}
-                <s-heading>Languages</s-heading>
-              </s-stack>
-              <s-paragraph>
-                Your main message is used for{" "}
-                {locales.find((l) => l.primary)?.name ?? "your main language"}.
-                Shoppers browsing in another language get that language&apos;s
-                message, or the main one if it&apos;s empty.
-              </s-paragraph>
-              <s-select
-                label="Language"
-                value={lang}
+              {locked && (
+                <s-banner tone="info" heading="Upgrade to unlock Smart Messages">
+                  <s-paragraph>
+                    Insert the product name, price, variant, link or cart total into
+                    the message, and reply in each shopper&apos;s language.
+                  </s-paragraph>
+                  {upgradeUrl && (
+                    <s-button slot="secondary-actions" href={upgradeUrl} target="_top">
+                      Upgrade
+                    </s-button>
+                  )}
+                </s-banner>
+              )}
+
+              <s-text-area
+                label="Message for non-product pages"
+                details="Used on pages without a product, like the home page. Leave empty to use the main message."
+                rows={2}
+                maxLength={LIMITS.message}
                 disabled={locked}
-                onChange={(e) => setLang(e.currentTarget.value)}
-              >
-                {otherLocales.map((l) => (
-                  <s-option key={l.locale} value={l.locale}>
-                    {l.name}
-                    {form.translations[l.locale]?.message ? " ✓" : ""}
-                  </s-option>
-                ))}
-              </s-select>
-              {lang && (
-                <s-stack direction="block" gap="base" key={lang}>
-                  <SmartMessageField
-                    label="Message in this language"
-                    value={form.translations[lang]?.message ?? ""}
-                    onChange={(message) => setTranslation(lang, { message })}
-                    locked={locked}
-                    placeholder={form.message}
-                  />
-                  <s-text-field
-                    label="Button text in this language (optional)"
+                value={form.fallbackMessage}
+                onInput={(e) => set({ fallbackMessage: e.currentTarget.value })}
+              />
+
+              {/* Hidden entirely for single-language stores */}
+              {otherLocales.length > 0 && (
+                <s-stack direction="block" gap="base">
+                  <s-divider />
+                  <s-stack direction="inline" gap="small-200" alignItems="center">
+                    {locked && <s-icon type="lock" />}
+                    <s-heading>Languages</s-heading>
+                  </s-stack>
+                  <s-paragraph>
+                    Your main message is used for{" "}
+                    {locales.find((l) => l.primary)?.name ?? "your main language"}.
+                    Shoppers browsing in another language get that language&apos;s
+                    message, or the main one if it&apos;s empty.
+                  </s-paragraph>
+                  <s-select
+                    label="Language"
+                    value={lang}
                     disabled={locked}
-                    maxLength={LIMITS.label}
-                    placeholder={form.label}
-                    value={form.translations[lang]?.label ?? ""}
-                    onInput={(e) => setTranslation(lang, { label: e.currentTarget.value })}
-                  />
+                    onChange={(e) => setLang(e.currentTarget.value)}
+                  >
+                    {otherLocales.map((l) => (
+                      <s-option key={l.locale} value={l.locale}>
+                        {l.name}
+                        {form.translations[l.locale]?.message ? " ✓" : ""}
+                      </s-option>
+                    ))}
+                  </s-select>
+                  {lang && (
+                    <s-stack direction="block" gap="base" key={lang}>
+                      <SmartMessageField
+                        label="Message in this language"
+                        value={form.translations[lang]?.message ?? ""}
+                        onChange={(message) => setTranslation(lang, { message })}
+                        locked={locked}
+                        placeholder={form.message}
+                      />
+                      <s-text-field
+                        label="Button text in this language (optional)"
+                        disabled={locked}
+                        maxLength={LIMITS.label}
+                        placeholder={form.label}
+                        value={form.translations[lang]?.label ?? ""}
+                        onInput={(e) => setTranslation(lang, { label: e.currentTarget.value })}
+                      />
+                    </s-stack>
+                  )}
                 </s-stack>
               )}
             </s-stack>
-          )}
-        </s-stack>
-      </s-section>
+          </s-section>
+        </details>
+      </div>
 
-      {/* 4. Position (per device) */}
-      <s-section heading="Button position">
-        <s-stack direction="block" gap="base">
-          <DeviceToggle value={device} onChange={setDevice} />
+      <div className="wa-step-content" hidden={step !== 2}>
+        {complete[2] && <s-banner tone="success">Order settings saved. Add the app block to your product template to show the button.</s-banner>}
+        <OrderSettings form={form} set={set} apiKey={apiKey} shop={shop} />
+      </div>
 
-          <s-select
-            label={`Position on ${device}`}
-            value={form.position[device].preset}
-            onChange={(e) => setPos(device, { preset: e.currentTarget.value })}
-          >
-            {Object.entries(POSITION_LABELS).map(([value, text]) => (
-              <s-option key={value} value={value}>
-                {text}
-              </s-option>
-            ))}
-          </s-select>
-
-          <s-switch
-            label="Custom position"
-            checked={form.position[device].custom}
-            onChange={(e) => setPos(device, { custom: e.currentTarget.checked })}
-          />
-          {form.position[device].custom && (
-            <s-grid gridTemplateColumns="1fr 1fr" gap="base">
-              <s-number-field
-                label="Distance from bottom (px)"
-                min={0}
-                max={LIMITS.offset}
-                value={String(form.position[device].bottom)}
-                onInput={(e) =>
-                  setPos(device, { bottom: Number(e.currentTarget.value) || 0 })
-                }
-              />
-              <s-number-field
-                label="Distance from side (px)"
-                min={0}
-                max={LIMITS.offset}
-                value={String(form.position[device].side)}
-                onInput={(e) =>
-                  setPos(device, { side: Number(e.currentTarget.value) || 0 })
-                }
-              />
-            </s-grid>
-          )}
-        </s-stack>
-      </s-section>
-
-      {/* 5. Basic look */}
-      <s-section heading="Look and visibility">
-        <s-stack direction="block" gap="base">
-          <s-select
-            label="Button size"
-            value={form.size}
-            onChange={(e) => set({ size: e.currentTarget.value })}
-          >
-            <s-option value="small">Small</s-option>
-            <s-option value="medium">Medium</s-option>
-            <s-option value="large">Large</s-option>
-          </s-select>
-          <s-text-field
-            label="Label text (optional)"
-            placeholder="Chat with us"
-            maxLength={LIMITS.label}
-            value={form.label}
-            onInput={(e) => set({ label: e.currentTarget.value })}
-          />
-          <s-stack direction="block" gap="small-200">
-            <s-text type="strong">Show on</s-text>
-            <s-checkbox
-              label="Desktop"
-              checked={form.showDesktop}
-              onChange={(e) => set({ showDesktop: e.currentTarget.checked })}
-            />
-            <s-checkbox
-              label="Mobile"
-              checked={form.showMobile}
-              onChange={(e) => set({ showMobile: e.currentTarget.checked })}
-            />
+      <div className="wa-step-content" hidden={step !== 3}>
+        <s-section heading="Storefront analytics">
+          <s-stack direction="block" gap="base">
+            <s-switch label="Collect storefront analytics" checked={form.analyticsEnabled}
+              details="The live theme must have the app embed enabled. Events are collected when Shopify allows analytics."
+              onChange={(event) => set({ analyticsEnabled: event.currentTarget.checked })} />
+            <s-link href="/app/analytics">View analytics</s-link>
           </s-stack>
-        </s-stack>
-      </s-section>
+        </s-section>
+      </div>
+
+      <div className="wa-step-controls">
+        {step > 0 && <s-button onClick={() => setStep(step - 1)}>Back</s-button>}
+        {dirty && <s-button onClick={save} loading={saving}>Save changes</s-button>}
+        {step < STEPS.length - 1 && <s-button variant="primary" onClick={() => setStep(step + 1)}>Next step</s-button>}
+      </div>
 
       {/* 7. Live preview (aside: right on wide screens, below on small) */}
-      <s-section slot="aside" heading="Live preview">
-        <WhatsAppPreview settings={form} device={device} onDeviceChange={setDevice} />
-      </s-section>
+      {step === 1 && (
+        <s-section slot="aside" heading="Live preview">
+          <WhatsAppPreview settings={form} device={device} onDeviceChange={setDevice} />
+        </s-section>
+      )}
 
       {/* Plan: Shopify hosts the plan page; this is the way to upgrade, downgrade or cancel */}
-      <s-section slot="aside" heading="Your plan">
+      {step === 1 && <s-section slot="aside" heading="Your plan">
         <s-stack direction="block" gap="base">
           <s-text>
             {locked
@@ -530,7 +515,7 @@ export default function Settings() {
             </s-box>
           )}
         </s-stack>
-      </s-section>
+      </s-section>}
     </s-page>
   );
 }

@@ -3,16 +3,17 @@ import { LIMITS, ORDER_FIELDS } from "../lib/settings";
 export function OrderSettings({ form, set, apiKey, shop }) {
   const order = form.order;
   const update = (patch) => set({ order: { ...order, ...patch } });
-  const blockId = encodeURIComponent(`${apiKey}/whatsapp-order`);
+  const blockId = `${encodeURIComponent(apiKey)}/whatsapp-order`;
   return (
     <s-section heading="Order on WhatsApp">
       <s-stack direction="block" gap="base">
         <s-switch label="Enable the product order button" checked={order.enabled}
           onChange={(event) => update({ enabled: event.currentTarget.checked })} />
         <s-paragraph>Save your settings, then add the Order on WhatsApp app block to your product template. Shoppers can open WhatsApp with their selected product details filled in.</s-paragraph>
-        <s-button href={`https://${shop}/admin/themes/current/editor?template=product&addAppBlockId=${blockId}&target=mainSection`} target="_blank">
+        <s-button href={`https://${shop}/admin/themes/current/editor?template=product&addAppBlockId=${blockId}&target=newAppsSection`} target="_blank">
           Add block in theme editor
         </s-button>
+        <s-paragraph>To place it inside Product information, open that section in the theme editor and look for Order on WhatsApp under Add block → Apps.</s-paragraph>
         <s-text-field label="Order button label" value={order.label} maxLength={LIMITS.label}
           onInput={(event) => update({ label: event.currentTarget.value })} />
         <s-text-area label="Opening message" value={order.message} maxLength={LIMITS.message}

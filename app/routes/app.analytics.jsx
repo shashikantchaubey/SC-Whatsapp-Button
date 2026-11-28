@@ -1,16 +1,30 @@
-import { useLoaderData, useSearchParams } from "react-router";
+import { useFetcher, useLoaderData, useRevalidator, useSearchParams } from "react-router";
+import { env } from "node:process";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { authenticate } from "../shopify.server";
 import { loadAnalytics } from "../lib/analytics.server";
-import { loadSettings } from "../lib/settings.server";
+import { loadSettings, saveSettings } from "../lib/settings.server";
+import { EMBED_HANDLE, isEmbedEnabled } from "../lib/theme.server";
 
 export async function loader({ request }) {
   const { admin, session } = await authenticate.admin(request);
   const days = new URL(request.url).searchParams.get("days") === "7" ? 7 : 30;
-  const [{ settings }, analytics] = await Promise.all([
-    loadSettings(admin), loadAnalytics(session.shop, days),
+  const [{ settings }, analytics, embedEnabled] = await Promise.all([
+    loadSettings(admin), loadAnalytics(session.shop, days), isEmbedEnabled(admin),
   ]);
-  return { analytics, days, enabled: settings.analyticsEnabled };
+  const storefrontUrl = `https://${session.shop}`;
+  const embedUrl = `${storefrontUrl}/admin/themes/current/editor?context=apps&activateAppId=${env.SHOPIFY_API_KEY}/${EMBED_HANDLE}`;
+  return { analytics, days, enabled: settings.analyticsEnabled, embedEnabled, storefrontUrl, embedUrl, checkedAt: new Date().toISOString() };
+}
+
+export async function action({ request }) {
+  const { admin } = await authenticate.admin(request);
+  const form = await request.formData();
+  if (form.get("intent") !== "enable") return { error: "Unknown analytics action." };
+  const { installationId, settings } = await loadSettings(admin);
+  if (settings.analyticsEnabled) return { enabled: true };
+  const error = await saveSettings(admin, installationId, { ...settings, analyticsEnabled: true });
+  return error ? { error } : { enabled: true };
 }
 
 const number = new Intl.NumberFormat();
@@ -52,10 +66,14 @@ function ClickTrend({ trend }) {
 }
 
 export default function Analytics() {
-  const { analytics, days, enabled } = useLoaderData();
+  const { analytics, days, enabled, embedEnabled, storefrontUrl, embedUrl, checkedAt } = useLoaderData();
   const [, setParams] = useSearchParams();
+  const activation = useFetcher();
+  const revalidator = useRevalidator();
+  const refreshing = revalidator.state !== "idle";
   const { totals, trend, mobile, desktop, campaigns } = analytics;
   const clicks = totals.chat + totals.order;
+  const receivedClick = clicks + totals.review > 0;
   const mobilePercent = clicks ? Math.round(100 * mobile / clicks) : 0;
   const rate = totals.visitors ? `${(100 * totals.clickers / totals.visitors).toFixed(1)}%` : "—";
   const metrics = [
@@ -67,25 +85,47 @@ export default function Analytics() {
     <s-page heading="WhatsApp analytics">
       <div className="wa-analytics-dashboard">
         <div className="wa-dashboard-intro">
-          <div><s-heading>Storefront performance</s-heading><s-paragraph>See how shoppers use your WhatsApp buttons.</s-paragraph></div>
-          <s-select label="Date range" value={String(days)} onChange={(event) => {
-            const value = event.currentTarget.value;
-            setParams((previous) => {
-              const next = new URLSearchParams(previous);
-              next.set("days", value);
-              return next;
-            });
-          }}>
-            <s-option value="7">Last 7 days</s-option>
-            <s-option value="30">Last 30 days</s-option>
-          </s-select>
+          <div><s-heading>Storefront performance</s-heading><s-paragraph>Last refreshed {checkedAt.slice(11, 16)} UTC</s-paragraph></div>
+          <div className="wa-report-actions">
+            <s-select label="Date range" value={String(days)} onChange={(event) => {
+              const value = event.currentTarget.value;
+              setParams((previous) => {
+                const next = new URLSearchParams(previous);
+                next.set("days", value);
+                return next;
+              });
+            }}>
+              <s-option value="7">Last 7 days</s-option>
+              <s-option value="30">Last 30 days</s-option>
+            </s-select>
+            <s-button onClick={() => revalidator.revalidate()} loading={refreshing} disabled={activation.state !== "idle"}>
+              Refresh
+            </s-button>
+          </div>
         </div>
-        {!enabled && <s-banner heading="Analytics collection is off" tone="info">
-          Turn on storefront analytics in Settings and enable the app embed in your live theme. <s-link href="/app">Open settings</s-link>
-        </s-banner>}
-        {enabled && !totals.visitors && <s-banner heading="Waiting for storefront activity" tone="info">
-          Counts appear after shoppers visit a storefront with the app embed enabled and analytics permitted.
-        </s-banner>}
+        {activation.data?.error && <s-banner tone="critical">{activation.data.error}</s-banner>}
+        {(!enabled || embedEnabled !== true || !receivedClick) && (
+          <s-section heading="Set up storefront analytics">
+            <ol className="wa-analytics-setup">
+              <li>
+                <span>{enabled ? "✓ " : ""}Turn on analytics</span>
+                {!enabled && <s-button variant="primary" loading={activation.state !== "idle"}
+                  onClick={() => activation.submit({ intent: "enable" }, { method: "post" })}>
+                  Enable analytics
+                </s-button>}
+              </li>
+              <li>
+                <span>{embedEnabled === true ? "✓ App embed enabled on the live theme" : "Enable the app embed and save your live theme"}</span>
+                {embedEnabled !== true && <s-button href={embedUrl} target="_blank">Open app embeds</s-button>}
+              </li>
+              <li>
+                <span>{receivedClick ? "✓ Storefront click received" : "Visit your storefront, allow analytics if asked, and click a WhatsApp button. Then select Refresh."}</span>
+                {!receivedClick && <s-button href={storefrontUrl} target="_blank">Open storefront</s-button>}
+              </li>
+            </ol>
+            {embedEnabled === null && <s-paragraph>Shopify couldn’t confirm your live theme’s embed status. Check the toggle in the theme editor.</s-paragraph>}
+          </s-section>
+        )}
         <dl className="wa-metric-list">{metrics.map(([label, value]) => (
           <div key={label}><dt>{label}</dt><dd>{typeof value === "number" ? number.format(value) : value}</dd></div>
         ))}</dl>

@@ -7,5 +7,6 @@
   "order_price": "Unit price",
   "order_product_link": "Product link",
   "order_sku": "SKU",
-  "order_review": "Leave a review"
+  "order_review": "Leave a review",
+  "order_setup_required": "Save your WhatsApp number and enable Order on WhatsApp in the app settings to show this button."
 }

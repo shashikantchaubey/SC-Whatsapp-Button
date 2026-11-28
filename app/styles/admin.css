@@ -20,6 +20,56 @@
   font-weight: 600;
 }
 
+.wa-step-nav {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.wa-step-nav button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid #dce5df;
+  border-radius: 10px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.wa-step-nav button[aria-current] {
+  border-color: #376c56;
+  background: #e9f6ee;
+}
+
+.wa-step-nav span {
+  display: grid;
+  place-items: center;
+  flex: 0 0 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #edf1ee;
+  font-weight: 600;
+}
+
+.wa-step-nav .wa-step-done {
+  background: #c6e9d5;
+  color: #174d34;
+}
+
+.wa-step-content:not([hidden]) { display: grid; gap: 12px; }
+.wa-step-controls, .wa-report-actions { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
+.wa-step-controls { justify-content: flex-end; margin-block: 14px; }
+.wa-message-details > summary { padding: 10px 0; cursor: pointer; font-weight: 600; }
+.wa-message-details > s-section { display: block; margin-bottom: 10px; }
+.wa-analytics-setup { display: grid; gap: 10px; padding-inline-start: 22px; }
+.wa-analytics-setup li > s-button { margin-inline-start: 10px; }
+
 .wa-analytics-dashboard {
   --wa-report-ink: #20362c;
   --wa-report-muted: #4d6358;

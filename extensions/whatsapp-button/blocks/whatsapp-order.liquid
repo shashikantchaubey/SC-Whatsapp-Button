@@ -57,6 +57,10 @@
       <a href="{{ cfg.reviewUrl | escape }}" class="wa-order__review" target="_blank" rel="noopener noreferrer" data-wa-event="review">{{ 'order_review' | t }}</a>
     {%- endif -%}
   </div>
+{%- elsif request.design_mode -%}
+  <div class="wa-order" {{ block.shopify_attributes }}>
+    {{ 'order_setup_required' | t }}
+  </div>
 {%- endif -%}
 
 {% schema %}
