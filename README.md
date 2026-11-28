@@ -63,13 +63,29 @@ Plans are defined in the Partner Dashboard, not in code:
 
 The app has no plans page of its own: the **Plans** menu item and the Upgrade button open Shopify's hosted plan picker (`/charges/<handle>/pricing_plans`). `APP_SUBSCRIPTIONS_UPDATE` keeps the metafield's `plan` in sync, and a fresh `activeSubscriptions` check runs on every settings load and save.
 
+## Product orders and storefront analytics
+
+- In the embedded app, save a WhatsApp number, enable **Order on WhatsApp**,
+  and choose the fields to include in the prefilled message. Use **Add block
+  in theme editor** to place the app block on the product template, then save
+  the theme. Repeat for any alternate product templates you use.
+- For analytics, enable **Collect storefront analytics** in the app settings
+  and keep the **WhatsApp Chat Button** app embed enabled on the live theme.
+  The **Analytics** page shows events collected after activation, subject to
+  Shopify visitor permissions. The review link is optional and appears with
+  the product order block when configured.
+- Release the updated Shopify app configuration and theme extension alongside
+  the hosted app build. Existing installs may need to approve the new
+  `write_app_proxy` permission. Apply the Prisma migration before receiving
+  storefront events. Netlify’s build command runs the migration automatically.
+
 ## Deploy on Netlify (free) + Neon
 
 `netlify.toml` is included. The build generates the Prisma client, applies migrations, then builds the app as a Netlify Function.
 
 1. **Netlify site:** create a site from your Git repo (or `netlify deploy`). Build settings come from `netlify.toml`.
 2. **Environment variables** (Netlify UI > Project configuration > Environment variables, or `netlify env:set`). Give them the **Builds** *and* **Functions** scopes. Mark secrets as secret. Do **not** put them in `netlify.toml`: functions can't read values from it at runtime.
-   - `SHOPIFY_API_KEY`, `SHOPIFY_API_SECRET` (secret), `SCOPES=read_themes,read_locales`
+   - `SHOPIFY_API_KEY`, `SHOPIFY_API_SECRET` (secret), `SCOPES=read_themes,read_locales,write_app_proxy`
    - `SHOPIFY_APP_URL=https://<your-site>.netlify.app`
    - `SHOPIFY_APP_HANDLE`, `SUPPORT_EMAIL`
    - `DATABASE_URL` (Neon **pooled**) and `DATABASE_URL_UNPOOLED` (Neon **direct**, needed at build for migrations)
@@ -83,7 +99,7 @@ Free-plan note: Netlify's free plan uses a fixed monthly credit allowance. If it
 Anywhere that runs Node 20+ over HTTPS works. A `Dockerfile` is included.
 
 1. Use your Neon Postgres database (see below).
-2. Set env vars: `SHOPIFY_API_KEY`, `SHOPIFY_API_SECRET`, `SHOPIFY_APP_URL`, `SCOPES=read_themes,read_locales`, `SHOPIFY_APP_HANDLE`, `SUPPORT_EMAIL`, `DATABASE_URL`, `DATABASE_URL_UNPOOLED`.
+2. Set env vars: `SHOPIFY_API_KEY`, `SHOPIFY_API_SECRET`, `SHOPIFY_APP_URL`, `SCOPES=read_themes,read_locales,write_app_proxy`, `SHOPIFY_APP_HANDLE`, `SUPPORT_EMAIL`, `DATABASE_URL`, `DATABASE_URL_UNPOOLED`.
 3. Start command: `npm run docker-start` (runs `prisma migrate deploy`, then serves).
 4. Update `application_url` and `redirect_urls` in `shopify.app.toml` to your production URL, then `npm run deploy` to release the app config + theme extension.
 

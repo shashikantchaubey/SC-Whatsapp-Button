@@ -22,7 +22,7 @@ test("webhook API version is a stable release, not a release candidate (2027-01 
 });
 test("only the minimal scopes are requested (3.2 / least privilege)", () => {
   const scopes = toml.match(/^scopes\s*=\s*"([^"]*)"/m)?.[1].split(",").map((s) => s.trim()).sort();
-  assert.deepEqual(scopes, ["read_locales", "read_themes"]);
+  assert.deepEqual(scopes, ["read_locales", "read_themes", "write_app_proxy"]);
 });
 test("mandatory privacy webhooks and uninstall are declared", () => {
   for (const t of ["customers/data_request", "customers/redact", "shop/redact", "app/uninstalled", "app_subscriptions/update"]) {

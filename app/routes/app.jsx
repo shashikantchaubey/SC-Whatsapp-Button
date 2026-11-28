@@ -2,6 +2,7 @@ import { Outlet, useLoaderData, useNavigation, useRouteError } from "react-route
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { AppProvider } from "@shopify/shopify-app-react-router/react";
 import { authenticate } from "../shopify.server";
+import "../styles/admin.css";
 
 export const loader = async ({ request }) => {
   await authenticate.admin(request);
@@ -21,20 +22,23 @@ export default function App() {
     <AppProvider embedded apiKey={apiKey}>
       <s-app-nav>
         <s-link href="/app">Settings</s-link>
+        <s-link href="/app/analytics">Analytics</s-link>
         <s-link href="/app/plans">Plans</s-link>
         <s-link href="/app/help">Help</s-link>
       </s-app-nav>
-      {loading ? (
-        <s-page>
-          <s-section>
-            <s-stack alignItems="center">
-              <s-spinner accessibilityLabel="Loading" size="large" />
-            </s-stack>
-          </s-section>
-        </s-page>
-      ) : (
-        <Outlet />
-      )}
+      <div className="wa-admin">
+        {loading ? (
+          <s-page>
+            <s-section>
+              <s-stack alignItems="center">
+                <s-spinner accessibilityLabel="Loading" size="large" />
+              </s-stack>
+            </s-section>
+          </s-page>
+        ) : (
+          <Outlet />
+        )}
+      </div>
     </AppProvider>
   );
 }

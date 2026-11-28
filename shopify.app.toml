@@ -8,7 +8,12 @@ handle = "sc-whatsapp-button"
 
 [access_scopes]
 # Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
-scopes = "read_themes,read_locales"
+scopes = "read_themes,read_locales,write_app_proxy"
+
+[app_proxy]
+url = "/storefront-events"
+prefix = "apps"
+subpath = "wa-button-events"
 
 [webhooks]
 api_version = "2026-10"

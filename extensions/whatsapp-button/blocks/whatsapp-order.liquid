@@ -1,0 +1,71 @@
+{%- liquid
+  assign cfg = app.metafields.whatsapp_button.settings.value
+  assign number = cfg.waNumber | strip
+  assign order = cfg.order
+  assign selected = product.selected_or_first_available_variant
+  assign product_url = product.url | prepend: request.origin
+-%}
+{%- if product != blank and template.name == 'product' and order.enabled == true and number != blank -%}
+  {%- capture newline %}
+{% endcapture -%}
+  {%- capture message -%}
+    {{- order.message | strip -}}
+    {%- for field in order.fields -%}
+      {%- case field -%}
+        {%- when 'product_name' %}{{ newline }}{{ 'order_product' | t }}: {{ product.title }}
+        {%- when 'variant' -%}
+          {%- unless product.has_only_default_variant %}{{ newline }}{{ 'order_variant' | t }}: {{ selected.title }}{% endunless -%}
+        {%- when 'quantity' %}{{ newline }}{{ 'order_quantity' | t }}: 1
+        {%- when 'price' %}{{ newline }}{{ 'order_price' | t }}: {{ selected.price | money_with_currency | strip_html }}
+        {%- when 'product_url' %}{{ newline }}{{ 'order_product_link' | t }}: {{ product_url }}?variant={{ selected.id }}
+        {%- when 'sku' -%}
+          {%- if selected.sku != blank %}{{ newline }}{{ 'order_sku' | t }}: {{ selected.sku }}{% endif -%}
+      {%- endcase -%}
+    {%- endfor -%}
+  {%- endcapture -%}
+  <div class="wa-order" data-wa-order {{ block.shopify_attributes }}>
+    <a class="wa-order__link"
+      href="https://wa.me/{{ number | escape }}?text={{ message | strip | url_encode | replace: '+', '%20' }}"
+      target="_blank" rel="noopener noreferrer"
+      data-wa-order-link data-wa-event="order"
+      data-number="{{ number | escape }}"
+      data-message="{{ order.message | escape }}"
+      data-fields="{{ order.fields | join: ',' | escape }}"
+      data-title="{{ product.title | escape }}"
+      data-product="{{ product_url | escape }}"
+      data-selected="{{ selected.id }}"
+      data-default-variant="{{ product.has_only_default_variant }}"
+      data-section="{{ section.id | escape }}"
+      data-label-product-name="{{ 'order_product' | t | escape }}"
+      data-label-variant="{{ 'order_variant' | t | escape }}"
+      data-label-quantity="{{ 'order_quantity' | t | escape }}"
+      data-label-price="{{ 'order_price' | t | escape }}"
+      data-label-product-url="{{ 'order_product_link' | t | escape }}"
+      data-label-sku="{{ 'order_sku' | t | escape }}">
+      {% render 'wa-icon' %}
+      {{ order.label | default: 'Order on WhatsApp' | escape }}
+    </a>
+    <template data-wa-order-variants>
+      <span data-id="{{ selected.id }}" data-title="{{ selected.title | escape }}" data-price="{{ selected.price | money_with_currency | strip_html | escape }}" data-sku="{{ selected.sku | escape }}"></span>
+      {%- for variant in product.variants limit: 250 -%}
+        {%- unless variant.id == selected.id -%}
+          <span data-id="{{ variant.id }}" data-title="{{ variant.title | escape }}" data-price="{{ variant.price | money_with_currency | strip_html | escape }}" data-sku="{{ variant.sku | escape }}"></span>
+        {%- endunless -%}
+      {%- endfor -%}
+    </template>
+    {%- if cfg.reviewUrl != blank -%}
+      <a href="{{ cfg.reviewUrl | escape }}" class="wa-order__review" target="_blank" rel="noopener noreferrer" data-wa-event="review">{{ 'order_review' | t }}</a>
+    {%- endif -%}
+  </div>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Order on WhatsApp",
+  "target": "section",
+  "enabled_on": { "templates": ["product"] },
+  "stylesheet": "whatsapp-order.css",
+  "javascript": "whatsapp-order.js",
+  "settings": []
+}
+{% endschema %}

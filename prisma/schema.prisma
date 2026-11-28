@@ -36,3 +36,18 @@ model Session {
   refreshToken        String?
   refreshTokenExpires DateTime?
 }
+
+model StorefrontEvent {
+  shop     String
+  key      String
+  day      DateTime @db.Date
+  visitor  String
+  event    String
+  device   String
+  source   String
+  medium   String
+  campaign String
+
+  @@id([shop, key])
+  @@index([shop, day])
+}

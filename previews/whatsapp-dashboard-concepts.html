@@ -1,0 +1,354 @@
+<style>
+#wa-concepts{font:14px/1.5 system-ui,sans-serif}
+#wa-concepts *{box-sizing:border-box}
+#wa-concepts .wa-design{--canvas:light-dark(#f1f4f2,#171d1a);--paper:light-dark(#fff,#222a26);--ink:light-dark(#182820,#edf7f1);--quiet:light-dark(#52655b,#b4c8bc);--line:light-dark(#dbe5df,#404f46);--mint:light-dark(#def4e7,#254634);--green:light-dark(#146142,#8ce0b2);--action:light-dark(#146142,#a3ebc3);--on-action:light-dark(#fff,#14291e);min-height:570px;background:var(--canvas);color:var(--ink);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+#wa-concepts .wa-top{background:var(--paper);border-bottom:1px solid var(--line);padding:12px 20px;display:flex;gap:12px;align-items:center}
+#wa-concepts .wa-mark,#wa-concepts .wa-chat{display:inline-flex;align-items:center;gap:7px;background:var(--action);color:var(--on-action);padding:8px 11px;border-radius:22px}
+#wa-concepts svg{width:17px;height:17px}
+#wa-concepts .wa-main{padding:22px;display:grid;gap:15px}
+#wa-concepts h2,#wa-concepts h3,#wa-concepts p{margin:0;color:inherit}
+#wa-concepts h2{font-size:26px;line-height:1.15;letter-spacing:-.6px}
+#wa-concepts h3{font-size:16px}
+#wa-concepts .wa-muted{color:var(--quiet)}
+#wa-concepts .wa-row,#wa-concepts .wa-heading{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#wa-concepts .wa-heading{justify-content:space-between}
+#wa-concepts .wa-status{background:var(--mint);color:var(--green);font-weight:650;border-radius:20px;padding:4px 10px}
+#wa-concepts .wa-grid{display:grid;grid-template-columns:1.15fr 1fr;gap:14px;align-items:start}
+#wa-concepts .wa-preview-first .wa-grid{grid-template-columns:1.4fr 1fr}
+#wa-concepts .wa-panel{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:15px;display:grid;gap:12px;min-width:0}
+#wa-concepts .wa-callout{background:var(--mint);border-radius:10px;padding:12px;display:grid;gap:8px}
+#wa-concepts .wa-steps{display:grid;gap:6px;padding-left:21px;margin:0;color:var(--quiet)}
+#wa-concepts .wa-steps strong{color:var(--ink)}
+#wa-concepts button,#wa-concepts input,#wa-concepts select,#wa-concepts textarea{font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:7px 10px;max-width:100%;min-width:0}
+#wa-concepts button,#wa-concepts summary{cursor:pointer}
+#wa-concepts button:focus-visible,#wa-concepts summary:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+#wa-concepts .wa-primary,#wa-concepts button[aria-pressed=true]{background:var(--action);color:var(--on-action);border-color:transparent}
+#wa-concepts label{display:grid;gap:4px}
+#wa-concepts label.wa-row{display:flex}
+#wa-concepts .wa-phone{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px}
+#wa-concepts .wa-store{min-height:230px;background:var(--canvas);border:1px solid var(--line);border-radius:10px;padding:13px;display:grid;gap:10px;align-content:start;margin-inline:auto;width:100%;transition:max-width .2s;max-width:100%}
+#wa-concepts .wa-store[data-device=mobile]{max-width:220px}
+#wa-concepts .wa-store[data-device=mobile] .wa-products{grid-template-columns:1fr}
+#wa-concepts .wa-store[data-device=mobile] .wa-products span:last-child{display:none}
+#wa-concepts .wa-products{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#wa-concepts .wa-products span{height:48px;background:var(--paper);border:1px solid var(--line);border-radius:7px}
+#wa-concepts .wa-chat{justify-self:end;font-size:12px}
+#wa-concepts .wa-divider,#wa-concepts details{border-top:1px solid var(--line);padding-top:10px}
+#wa-concepts details > div{margin-top:8px;display:grid;gap:8px}
+#wa-concepts summary{font-weight:600}
+#wa-concepts .wa-sections{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px}
+#wa-concepts .wa-tabs{display:grid;gap:6px;align-content:start}
+#wa-concepts .wa-tabs button{text-align:left}
+#wa-concepts .wa-home-layout{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:14px;align-items:start}
+#wa-concepts .wa-home-column{display:grid;gap:14px;min-width:0}
+#wa-concepts .wa-home-breakdown{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#wa-concepts .wa-home-breakdown ul{list-style:none;margin:6px 0 0;padding:0}
+#wa-concepts .wa-home-breakdown li{display:flex;justify-content:space-between;gap:8px;padding-block:4px}
+@media(max-width:690px){#wa-concepts .wa-home-layout{grid-template-columns:1fr}}
+@media(max-width:460px){#wa-concepts .wa-home-breakdown{grid-template-columns:1fr}}
+#wa-concepts .wa-local-nav{display:flex;gap:8px;flex-wrap:wrap;padding:10px 0}
+#wa-concepts[data-local] {color-scheme:light dark;max-width:1024px;margin:20px auto}
+#wa-concepts[data-local] .wa-mark i::before,#wa-concepts[data-local] .wa-chat i::before{content:"💬";font-style:normal}
+#wa-concepts .wa-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0}
+#wa-concepts .wa-metrics div{background:var(--canvas);border-radius:8px;padding:9px}
+#wa-concepts .wa-metrics dd{margin:0;font-size:20px;font-weight:650}
+#wa-concepts .wa-device-bar{height:10px;background:var(--line);border-radius:20px;overflow:hidden}
+#wa-concepts .wa-device-bar span{display:block;height:100%;background:var(--action)}
+#wa-concepts .wa-analytics table{width:100%;border-collapse:collapse;text-align:left}
+#wa-concepts .wa-analytics td,#wa-concepts .wa-analytics th{padding:6px 4px;border-bottom:1px solid var(--line)}
+#wa-concepts .wa-analytics td:last-child,#wa-concepts .wa-analytics th:last-child{text-align:right}
+@media(max-width:460px){#wa-concepts .wa-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#wa-concepts [hidden]{display:none!important}
+@media(max-width:690px){#wa-concepts .wa-design{min-height:790px}#wa-concepts .wa-grid,#wa-concepts .wa-preview-first .wa-grid,#wa-concepts .wa-sections{grid-template-columns:1fr}#wa-concepts .wa-main{padding:14px}#wa-concepts .wa-tabs{display:flex;flex-wrap:wrap}}
+</style>
+<div id="wa-concepts" class="viz-carousel" aria-label="WhatsApp dashboard concepts">
+  <section data-variant="Merchant home" class="wa-design" aria-label="Merchant home dashboard">
+    <header class="wa-top"><span class="wa-mark"><i data-lucide="message-circle" aria-hidden="true"></i></span><strong>WhatsApp Chat Button</strong></header>
+    <div class="wa-main">
+      <div class="wa-heading"><h2>WhatsApp overview</h2><span class="wa-status" data-status>Live on storefront</span></div>
+      <div class="wa-home-layout">
+        <div class="wa-home-column">
+          <section class="wa-panel">
+            <div class="wa-heading"><h3>Button performance</h3><span class="wa-muted">Last 30 days · Sample data</span></div>
+            <dl class="wa-metrics">
+              <div><dt>WhatsApp clicks</dt><dd>412</dd></div>
+              <div><dt>Unique visitors</dt><dd>8,420</dd></div>
+              <div><dt>Visitor click rate</dt><dd>4.1%</dd></div>
+            </dl>
+            <details>
+              <summary>See click breakdown</summary>
+              <div>
+                <section class="wa-home-breakdown" aria-label="WhatsApp click breakdown">
+                  <div><strong>By device</strong><ul><li>Mobile <strong>314</strong></li><li>Desktop <strong>98</strong></li></ul></div>
+                  <div><strong>By UTM campaign</strong><ul><li>Summer sale <strong>132</strong></li><li>New arrivals <strong>76</strong></li><li>Other tagged <strong>54</strong></li><li>Untagged <strong>150</strong></li></ul></div>
+                </section>
+                <p class="wa-muted">346 unique visitors clicked WhatsApp. The review link received 47 clicks.</p>
+              </div>
+            </details>
+          </section>
+          <section class="wa-panel">
+            <h3>Manage your button</h3>
+            <label class="wa-row"><input type="checkbox" checked data-visibility> Show on storefront</label>
+            <details><summary>Edit contact and appearance</summary><div>
+              <label>WhatsApp number<input type="tel" value="+91 98765 43210"></label>
+              <label>Button label<input value="Chat with us" data-label></label>
+              <label>Position<select data-position><option value="end">Bottom right</option><option value="start">Bottom left</option></select></label>
+              <label>Prefilled message<textarea rows="2">Hi! I have a question about your store.</textarea></label>
+            </div></details>
+          </section>
+          <section class="wa-panel" data-order>
+            <div class="wa-heading"><h3>Order on WhatsApp</h3><span class="wa-status" data-order-status>On</span></div>
+            <label class="wa-row"><input type="checkbox" checked data-order-enabled> Show the order button</label>
+            <fieldset>
+              <legend>Show on</legend>
+              <label class="wa-row"><input type="checkbox" checked data-order-product> Product pages</label>
+              <label class="wa-row"><input type="checkbox" checked data-order-cart> Cart</label>
+            </fieldset>
+            <label>Order message<textarea rows="3" data-order-message aria-describedby="wa-order-variables">Hi! I'd like to order {{items}}. Total: {{total}}.</textarea></label>
+            <p class="wa-muted" id="wa-order-variables">Use <code>{{items}}</code> for product names, variants, and quantities, and <code>{{total}}</code> for the price shown.</p>
+            <details>
+              <summary>Preview the order button</summary>
+              <div>
+                <label>Preview page<select data-order-page><option value="product">Product page</option><option value="cart">Cart</option></select></label>
+                <div class="wa-callout"><strong data-order-items></strong><span data-order-total></span>
+                  <div><button class="wa-primary" type="button" data-order-test>Order on WhatsApp</button></div>
+                  <span class="wa-muted" data-order-unavailable hidden>Order button hidden on this page.</span>
+                </div>
+                <div data-order-result hidden aria-live="polite"><strong>Sample WhatsApp message</strong><p data-order-output></p></div>
+              </div>
+            </details>
+          </section>
+        </div>
+        <section class="wa-panel" aria-label="Merchant home storefront preview" data-preview></section>
+      </div>
+    </div>
+  </section>
+  <section data-variant="Guided setup" class="wa-design" aria-label="Guided setup dashboard" hidden>
+    <header class="wa-top"><span class="wa-mark"><i data-lucide="message-circle" aria-hidden="true"></i></span><strong>WhatsApp Chat Button</strong></header>
+    <div class="wa-main">
+      <div class="wa-heading"><h2>Set up your chat button</h2><span class="wa-status" data-status>Setup in progress</span></div>
+      <div class="wa-grid">
+        <section class="wa-panel">
+          <h3>Get your button live</h3>
+          <ol class="wa-steps"><li><strong>Add your WhatsApp number</strong></li><li>Enable the app embed in your theme</li><li>Check your live storefront</li></ol>
+          <label>WhatsApp number<span class="wa-phone"><select aria-label="Country code"><option>+91</option><option>+1</option><option>+44</option></select><input type="tel" placeholder="98765 43210" data-phone></span></label>
+          <div class="wa-callout" aria-live="polite"><strong data-next>Save your number to continue</strong><div><button class="wa-primary" type="button" data-setup>Save number</button></div></div>
+          <details><summary>Customize the button</summary><div><label>Button label <input value="Chat with us" data-label></label></div></details>
+        </section>
+        <section class="wa-panel" aria-label="Guided setup storefront preview" data-preview></section>
+      </div>
+    </div>
+  </section>
+  <section data-variant="Tabbed settings" class="wa-design" aria-label="Tabbed settings dashboard" hidden>
+    <header class="wa-top"><span class="wa-mark"><i data-lucide="message-circle" aria-hidden="true"></i></span><strong>WhatsApp Chat Button</strong></header>
+    <div class="wa-main">
+      <div class="wa-heading"><h2>Chat button settings</h2><span class="wa-status" data-status>Live on storefront</span></div>
+      <div class="wa-grid">
+        <section class="wa-panel">
+          <div class="wa-sections">
+            <nav class="wa-tabs" aria-label="Settings sections"><button type="button" aria-pressed="true" data-group="contact">Contact</button><button type="button" aria-pressed="false" data-group="appearance">Appearance</button><button type="button" aria-pressed="false" data-group="messages">Messages</button><button type="button" aria-pressed="false" data-group="visibility">Visibility</button></nav>
+            <div>
+              <div data-pane="contact"><h3>Contact</h3><label>WhatsApp number<input type="tel" value="+91 98765 43210"></label></div>
+              <div data-pane="appearance" hidden><h3>Appearance</h3><label>Button label<input value="Chat with us" data-label></label><label>Position<select data-position><option value="end">Bottom right</option><option value="start">Bottom left</option></select></label></div>
+              <div data-pane="messages" hidden><h3>Messages</h3><label>Prefilled message<textarea rows="3">Hi! I have a question about your store.</textarea></label><p class="wa-muted">Smart Messages · Premium</p></div>
+              <div data-pane="visibility" hidden><h3>Visibility</h3><label class="wa-row"><input type="checkbox" checked data-visibility> Show on storefront</label></div>
+            </div>
+          </div>
+        </section>
+        <section class="wa-panel" aria-label="Tabbed settings storefront preview" data-preview></section>
+      </div>
+    </div>
+  </section>
+  <section data-variant="Preview first" class="wa-design wa-preview-first" aria-label="Preview first dashboard" hidden>
+    <header class="wa-top"><span class="wa-mark"><i data-lucide="message-circle" aria-hidden="true"></i></span><strong>WhatsApp Chat Button</strong></header>
+    <div class="wa-main">
+      <div class="wa-heading"><h2>Customize your chat button</h2><span class="wa-status" data-status>Live on storefront</span></div>
+      <div class="wa-grid">
+        <section class="wa-panel" aria-label="Preview first storefront preview" data-preview></section>
+        <section class="wa-panel">
+          <h3>Button appearance</h3>
+          <label>Button label<input value="Chat with us" data-label></label>
+          <label>Position<select data-position><option value="end">Bottom right</option><option value="start">Bottom left</option></select></label>
+          <label class="wa-row"><input type="checkbox" checked data-visibility> Show on storefront</label>
+          <details><summary>WhatsApp number</summary><div><label>Number<input type="tel" value="+91 98765 43210"></label></div></details>
+          <details><summary>Messages</summary><div><label>Prefilled message<textarea rows="2">Hi! How can I help?</textarea></label><p class="wa-muted">Smart Messages · Premium</p></div></details>
+        </section>
+      </div>
+    </div>
+  </section>
+  <section data-variant="Analytics" class="wa-design wa-analytics" aria-label="Analytics dashboard" hidden>
+    <header class="wa-top"><span class="wa-mark"><i data-lucide="message-circle" aria-hidden="true"></i></span><strong>WhatsApp Chat Button</strong></header>
+    <div class="wa-main">
+      <div class="wa-heading"><div><h2>Button analytics</h2><p class="wa-muted">Sample data</p></div><label>Date range<select id="wa-analytics-range"><option value="30">Last 30 days</option><option value="7">Last 7 days</option></select></label></div>
+      <section class="wa-panel" aria-label="Analytics overview" aria-live="polite">
+        <dl class="wa-metrics">
+          <div><dt>Unique store visitors</dt><dd data-metric="visitors"></dd></div>
+          <div><dt>WhatsApp clicks</dt><dd data-metric="clicks"></dd></div>
+          <div><dt>Unique WhatsApp clickers</dt><dd data-metric="clickers"></dd></div>
+          <div><dt>Visitor click rate</dt><dd data-metric="rate"></dd></div>
+          <div><dt>Review link clicks</dt><dd data-metric="reviews"></dd></div>
+        </dl>
+        <p class="wa-muted">Visitor click rate is the share of measured visitors who clicked WhatsApp at least once.</p>
+      </section>
+      <div class="wa-grid">
+        <section class="wa-panel">
+          <h3>WhatsApp clicks by device</h3>
+          <div class="wa-device-bar" aria-hidden="true"><span></span></div>
+          <div class="wa-heading"><span data-metric="mobile"></span><span data-metric="desktop"></span></div>
+        </section>
+        <section class="wa-panel">
+          <h3>WhatsApp clicks by campaign</h3>
+          <table><thead><tr><th scope="col">UTM source</th><th scope="col">UTM campaign</th><th scope="col">Clicks</th></tr></thead><tbody>
+            <tr><td>instagram</td><td>summer_sale</td><td data-metric="instagram"></td></tr>
+            <tr><td>newsletter</td><td>new_arrivals</td><td data-metric="email"></td></tr>
+            <tr><td colspan="2">Other tagged campaigns</td><td data-metric="other"></td></tr>
+            <tr><td colspan="2">No UTM tags</td><td data-metric="untagged"></td></tr>
+          </tbody></table>
+        </section>
+      </div>
+    </div>
+  </section>
+</div>
+<template id="wa-store-template">
+  <div class="wa-heading"><h3>Storefront preview</h3><div class="wa-row" role="group" aria-label="Preview device"><button type="button" data-device-button="desktop" aria-pressed="true">Desktop</button><button type="button" data-device-button="mobile" aria-pressed="false">Mobile</button></div></div>
+  <div class="wa-store" data-device="desktop"><strong>Sample store</strong><div class="wa-divider">Featured products</div><div class="wa-products" aria-hidden="true"><span></span><span></span></div><span class="wa-chat"><i data-lucide="message-circle" aria-hidden="true"></i><span data-chat-label>Chat with us</span></span></div>
+</template>
+<script>
+(() => {
+  const root = document.getElementById("wa-concepts");
+  const template = document.getElementById("wa-store-template");
+  for (const design of root.querySelectorAll(".wa-design:not(.wa-analytics)")) {
+    const preview = design.querySelector("[data-preview]");
+    preview.append(template.content.cloneNode(true));
+    const store = preview.querySelector(".wa-store");
+    const chat = preview.querySelector(".wa-chat");
+    const chatLabel = preview.querySelector("[data-chat-label]");
+    const status = design.querySelector("[data-status]");
+    const label = design.querySelector("[data-label]");
+    const position = design.querySelector("[data-position]");
+    const visible = design.querySelector("[data-visibility]");
+    const preferences = { compactButton: false };
+    function render() {
+      chatLabel.textContent = preferences.compactButton ? "" : label.value.trim() || "Chat";
+      chat.setAttribute("aria-label", label.value.trim() || "Chat");
+      chat.style.justifySelf = position?.value || "end";
+      chat.hidden = visible ? !visible.checked : false;
+      if (visible) status.textContent = visible.checked ? "Live on storefront" : "Hidden on storefront";
+    }
+    design.addEventListener("input", render);
+    const deviceButtons = [...preview.querySelectorAll("[data-device-button]")];
+    for (const button of deviceButtons) button.addEventListener("click", () => {
+      store.dataset.device = button.dataset.deviceButton;
+      for (const item of deviceButtons) item.setAttribute("aria-pressed", String(item === button));
+    });
+    const groups = [...design.querySelectorAll("[data-group]")];
+    for (const button of groups) button.addEventListener("click", () => {
+      for (const item of groups) item.setAttribute("aria-pressed", String(item === button));
+      for (const pane of design.querySelectorAll("[data-pane]")) pane.hidden = pane.dataset.pane !== button.dataset.group;
+    });
+    const setup = design.querySelector("[data-setup]");
+    if (setup) {
+      const phone = design.querySelector("[data-phone]");
+      const next = design.querySelector("[data-next]");
+      let step = 0;
+      setup.addEventListener("click", () => {
+        if (step === 0 && phone.value.replace(/\D/g, "").length < 7) {
+          next.textContent = "Enter a valid phone number";
+          phone.focus();
+          return;
+        }
+        step += 1;
+        next.textContent = step === 1 ? "Your number is saved. Enable the app embed next." : "The app embed is enabled.";
+        setup.textContent = step === 1 ? "Enable app embed" : "Setup complete";
+        setup.disabled = step === 2;
+        if (step === 2) status.textContent = "Live on storefront";
+      });
+    }
+    render();
+    if (globalThis.Tweak) {
+      const tweak = new Tweak({ container: preview, onChange: render });
+      tweak.addToggle(preferences, "compactButton", { label: "Icon-only chat button" });
+    }
+  }
+  const analytics = root.querySelector(".wa-analytics");
+  const range = analytics.querySelector("select");
+  const samples = {
+    30: { visitors: 8420, clickers: 346, reviews: 47, mobile: 314, desktop: 98, instagram: 132, email: 76, other: 54 },
+    7: { visitors: 2060, clickers: 84, reviews: 12, mobile: 75, desktop: 24, instagram: 35, email: 16, other: 12 }
+  };
+  const number = new Intl.NumberFormat("en");
+  function renderAnalytics() {
+    const sample = samples[range.value];
+    const clicks = sample.mobile + sample.desktop;
+    const mobileShare = Math.round(100 * sample.mobile / clicks);
+    const metrics = {
+      ...sample,
+      clicks,
+      rate: (100 * sample.clickers / sample.visitors).toFixed(1) + "%",
+      mobile: "Mobile · " + number.format(sample.mobile) + " (" + mobileShare + "%)",
+      desktop: "Desktop · " + number.format(sample.desktop) + " (" + (100 - mobileShare) + "%)",
+      untagged: clicks - sample.instagram - sample.email - sample.other
+    };
+    for (const metric of analytics.querySelectorAll("[data-metric]")) {
+      const value = metrics[metric.dataset.metric];
+      metric.textContent = typeof value === "number" ? number.format(value) : value;
+    }
+    analytics.querySelector(".wa-device-bar span").style.width = mobileShare + "%";
+  }
+  range.addEventListener("change", renderAnalytics);
+  renderAnalytics();
+
+  const order = root.querySelector("[data-order]");
+  const orderEnabled = order.querySelector("[data-order-enabled]");
+  const orderProduct = order.querySelector("[data-order-product]");
+  const orderCart = order.querySelector("[data-order-cart]");
+  const orderPage = order.querySelector("[data-order-page]");
+  const orderMessage = order.querySelector("[data-order-message]");
+  const orderTest = order.querySelector("[data-order-test]");
+  const orderResult = order.querySelector("[data-order-result]");
+  const orderStatus = order.querySelector("[data-order-status]");
+  const sampleOrders = {
+    product: { items: "1 × Everyday Tote (Olive)", total: "₹899" },
+    cart: { items: "1 × Everyday Tote (Olive), 2 × Travel Pouch (Sand)", total: "₹1,697" }
+  };
+  function renderOrder() {
+    const sample = sampleOrders[orderPage.value];
+    const placement = orderPage.value === "product" ? orderProduct : orderCart;
+    const shown = orderEnabled.checked && placement.checked;
+    orderStatus.textContent = !orderEnabled.checked ? "Off" : orderProduct.checked || orderCart.checked ? "On" : "No pages selected";
+    order.querySelector("[data-order-items]").textContent = sample.items;
+    order.querySelector("[data-order-total]").textContent = sample.total;
+    orderTest.hidden = !shown;
+    order.querySelector("[data-order-unavailable]").hidden = shown;
+    order.querySelector("[data-order-output]").textContent = orderMessage.value.replace(/\{\{(items|total)\}\}/g, (_, key) => sample[key]);
+    if (!shown) orderResult.hidden = true;
+  }
+  order.addEventListener("input", renderOrder);
+  orderTest.addEventListener("click", () => { orderResult.hidden = false; });
+  renderOrder();
+
+  if (window.location.protocol === "file:" || window.top === window.self) {
+    root.dataset.local = "";
+    const designs = [...root.querySelectorAll("[data-variant]")];
+    const navigation = document.createElement("nav");
+    navigation.className = "wa-local-nav";
+    navigation.setAttribute("aria-label", "Dashboard views");
+    const buttons = designs.map((design, index) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = design.dataset.variant;
+      button.setAttribute("aria-pressed", String(index === 0));
+      button.addEventListener("click", () => {
+        for (const [viewIndex, view] of designs.entries()) {
+          const selected = index === viewIndex;
+          view.hidden = !selected;
+          buttons[viewIndex].setAttribute("aria-pressed", String(selected));
+        }
+      });
+      navigation.append(button);
+      return button;
+    });
+    root.prepend(navigation);
+  }
+})();
+</script>

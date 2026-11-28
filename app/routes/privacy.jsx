@@ -4,7 +4,7 @@ import { useLoaderData } from "react-router";
 // Keep this text in sync with what the app actually stores. If you add a
 // database table, a new API scope, analytics or a new service provider,
 // update this policy and the date below.
-const LAST_UPDATED = "November 9, 2026";
+const LAST_UPDATED = "November 29, 2026";
 
 export const meta = () => [
   { title: "Privacy Policy – SC Whatsapp Button" },
@@ -91,16 +91,20 @@ export default function Privacy() {
 
       <h2>3. Information about your customers (shoppers)</h2>
       <p>
-        <strong>
-          The app does not collect, store or receive personal information about
-          your shoppers.
-        </strong>{" "}
-        The button runs in the shopper’s browser. We do not set cookies, use
-        tracking or analytics, or record clicks. On the Premium plan, the
-        shopper’s browser reads the current product (and, if you use the cart
-        total variable, the cart total) only to build the message text. That
-        information stays on the shopper’s device and is placed in the WhatsApp
-        link; it is never sent to us.
+        The storefront buttons build the prefilled message in the shopper’s
+        browser. Product and cart details used for that message go into the
+        WhatsApp link. We do not receive the prefilled message or its contents.
+      </p>
+      <p>
+        Merchants can enable storefront analytics. When Shopify’s Customer
+        Privacy API permits analytics, the app records visits and clicks on
+        the chat, order, and review links, along with the date and a
+        mobile or desktop category based on screen width. It uses a random
+        browser identifier stored locally for up to 30 days and stores a
+        shop-specific hash of that identifier in the database. Campaign source,
+        medium, and campaign tags are recorded when Shopify permits marketing
+        processing. The app does not associate analytics with Shopify customer
+        IDs or store WhatsApp conversations.
       </p>
 
       <h2>4. WhatsApp</h2>
@@ -117,6 +121,7 @@ export default function Privacy() {
         <li>To provide, secure and maintain the app.</li>
         <li>To show your saved settings on your storefront.</li>
         <li>To enable the Premium features you have subscribed to.</li>
+        <li>To report storefront button usage to the merchant when enabled.</li>
         <li>To respond to support requests you send us.</li>
       </ul>
       <p>We do not sell your information or use it for advertising.</p>
@@ -134,8 +139,8 @@ export default function Privacy() {
           security and operations.
         </li>
         <li>
-          <strong>Neon</strong>: the database that holds the session data
-          described in section 2, hosted on Amazon Web Services.
+          <strong>Neon</strong>: the database that holds session data and
+          optional storefront analytics, hosted on Amazon Web Services.
         </li>
       </ul>
       <p>
@@ -167,9 +172,9 @@ export default function Privacy() {
       <h2>8. Shopify privacy requests</h2>
       <p>
         The app responds to Shopify’s mandatory privacy requests (customer data
-        request, customer erasure, and shop erasure). Because we hold no
-        personal data about shoppers, there is no customer data to return or
-        erase.
+        request, customer erasure, and shop erasure). We erase storefront
+        analytics on shop erasure. The app cannot look up individual browser
+        events by Shopify customer ID.
       </p>
 
       <h2>9. Security</h2>

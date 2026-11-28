@@ -35,6 +35,40 @@ export const MESSAGE_VARIABLES = [
 ];
 
 export const LIMITS = { message: 1000, label: 30, offset: 400 };
+export const ORDER_FIELDS = [
+  ["product_name", "Product name"],
+  ["variant", "Variant"],
+  ["quantity", "Quantity"],
+  ["price", "Unit price"],
+  ["product_url", "Product link"],
+  ["sku", "SKU"],
+];
+const defaultOrder = {
+  enabled: false,
+  label: "Order on WhatsApp",
+  message: "Hi! I'd like to order this product.",
+  fields: ["product_name", "variant", "quantity", "price", "product_url"],
+};
+
+function sanitizeReviewUrl(value) {
+  try {
+    const url = new URL(str(value, 1000));
+    return url.protocol === "https:" && !url.username && !url.password ? url.href : "";
+  } catch {
+    return "";
+  }
+}
+
+function sanitizeOrder(input) {
+  return {
+    enabled: bool(input?.enabled, false),
+    label: str(input?.label ?? defaultOrder.label, LIMITS.label),
+    message: str(input?.message ?? defaultOrder.message, LIMITS.message),
+    fields: Array.isArray(input?.fields)
+      ? ORDER_FIELDS.map(([field]) => field).filter((field) => input.fields.includes(field))
+      : defaultOrder.fields,
+  };
+}
 
 const defaultPosition = () => ({
   preset: "bottom-right",
@@ -64,6 +98,9 @@ export const DEFAULT_SETTINGS = {
   primaryLocale: "en",
   // { "fr": { message: "...", label: "..." } } — primary locale uses top-level fields
   translations: {},
+  analyticsEnabled: false,
+  reviewUrl: "",
+  order: defaultOrder,
 };
 
 const PREMIUM_FIELDS = ["fallbackMessage", "translations"];
@@ -148,6 +185,9 @@ export function sanitizeSettings(input, { plan, existing = DEFAULT_SETTINGS }) {
       : existing.primaryLocale ?? d.primaryLocale,
     fallbackMessage: existing.fallbackMessage ?? "",
     translations: existing.translations ?? {},
+    analyticsEnabled: bool(i.analyticsEnabled, existing.analyticsEnabled ?? false),
+    reviewUrl: sanitizeReviewUrl(i.reviewUrl ?? existing.reviewUrl),
+    order: sanitizeOrder(i.order ?? existing.order),
   };
 
   if (plan === PLAN_PREMIUM) {
@@ -168,6 +208,7 @@ export function withDefaults(stored) {
       mobile: { ...defaultPosition(), ...s.position?.mobile },
     },
     translations: s.translations ?? {},
+    order: sanitizeOrder(s.order),
   };
 }
 

@@ -14,12 +14,16 @@ const EXT = path.join(path.dirname(fileURLToPath(import.meta.url)), "../extensio
 const read = (p) => fs.readFileSync(path.join(EXT, p), "utf8");
 const BLOCK = read("blocks/whatsapp-button.liquid").replace(/\{% schema %\}[\s\S]*\{% endschema %\}/, "");
 const SCRIPT = read("assets/whatsapp-button.js");
+const ORDER_BLOCK = read("blocks/whatsapp-order.liquid").replace(/\{% schema %\}[\s\S]*\{% endschema %\}/, "");
+const ORDER_SCRIPT = read("assets/whatsapp-order.js");
+const TRACKING_SCRIPT = read("assets/whatsapp-analytics.js");
 
 const engine = new Liquid({ root: [path.join(EXT, "snippets")], extname: ".liquid", jsTruthy: false });
 engine.registerFilter("t", (k) => ({ aria_label: "Chat with us on WhatsApp", opens_new_tab: "(opens in a new tab)" }[k] ?? k));
 engine.registerFilter("asset_url", (f) => `https://cdn.example/${f}`);
 engine.registerFilter("stylesheet_tag", (u) => `<link rel="stylesheet" href="${u}">`);
 engine.registerFilter("money", (c) => `$${(Number(c) / 100).toFixed(2)}`);
+engine.registerFilter("money_with_currency", (c) => `$${(Number(c) / 100).toFixed(2)} USD`);
 engine.registerFilter("handle", (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-"));
 
 const BASE_CFG = {
@@ -45,6 +49,101 @@ const AJAX_PRODUCT = {
     { id: 222, title: "Matte Red", price: 54900, available: true },
   ],
 };
+
+test("order app block renders on product pages and honors the selected message fields", async () => {
+  const order = { enabled: true, label: "Order now", message: "I'd like to order.", fields: ["product_name", "price"] };
+  const product = { ...LIQUID_PRODUCT, selected_or_first_available_variant: LIQUID_PRODUCT.variants[1] };
+  const context = {
+    app: { metafields: { whatsapp_button: { settings: { value: { ...BASE_CFG, enabled: false, order } } } } },
+    product,
+    request: { origin: "https://shop.example.com" },
+    template: { name: "product" },
+  };
+  const html = await engine.parseAndRender(ORDER_BLOCK, context);
+  const href = html.match(/href="(https:\/\/wa\.me\/[^"]+)"/)?.[1];
+  assert.ok(href);
+  assert.match(html, /Order now/);
+  assert.equal(new URL(href).searchParams.get("text"),
+    "I'd like to order.\norder_product: Rose Lipstick\norder_price: $549.00 USD");
+  const onHome = await engine.parseAndRender(ORDER_BLOCK, { ...context, template: { name: "index" } });
+  assert.doesNotMatch(onHome, /data-wa-order-link/);
+});
+
+test("order click uses the live product form variant and quantity, and skips unchecked fields", () => {
+  let clickOrder;
+  const form = {
+    id: "product-form",
+    closest: () => ({ dataset: { url: "/products/rose-lipstick" } }),
+    elements: { namedItem: (name) => ({ value: name === "id" ? "111" : "3" }) },
+  };
+  const link = {
+    dataset: {
+      number: BASE_CFG.waNumber, product: "https://shop.example.com/products/rose-lipstick",
+      selected: "222", fields: "variant,quantity,product_url", defaultVariant: "false",
+      message: "Order please", labelVariant: "Variant", labelQuantity: "Quantity", labelProductUrl: "Link",
+    },
+    closest: (selector) => selector === ".shopify-section" ? { contains: () => true } : {
+      querySelector: () => ({ content: { querySelector: (selector) =>
+        selector === '[data-id="111"]' ? { dataset: { title: "Pink", price: "$499.00" } } : null } }),
+    },
+  };
+  const doc = {
+    querySelectorAll: () => [form],
+    addEventListener: (_, handler) => { clickOrder = handler; },
+  };
+  const location = new URL("https://shop.example.com/products/rose-lipstick?variant=222");
+  new Function("document", "location", ORDER_SCRIPT)(doc, location);
+  clickOrder({ target: { closest: () => link } });
+  assert.equal(new URL(link.href).searchParams.get("text"),
+    "Order please\nVariant: Pink\nQuantity: 3\nLink: https://shop.example.com/products/rose-lipstick?variant=111");
+});
+
+test("storefront collection respects Shopify analytics and marketing permissions", () => {
+  const listeners = {};
+  const requests = [];
+  let allowed = false;
+  let marketing = false;
+  function storage() {
+    const values = new Map();
+    return { getItem: (key) => values.get(key) ?? null, setItem: (key, value) => values.set(key, value), removeItem: (key) => values.delete(key) };
+  }
+  const window = { Shopify: { customerPrivacy: {
+    analyticsProcessingAllowed: () => allowed, marketingAllowed: () => marketing,
+  } } };
+  const doc = { addEventListener: (event, callback) => { listeners[event] = callback; } };
+  const fetch = (path, options) => { requests.push([path, JSON.parse(options.body)]); return Promise.resolve(); };
+  const location = new URL("https://shop.example.com/?utm_source=newsletter&utm_campaign=launch");
+  const clickOrder = () => listeners.click({ target: { closest: () => ({ dataset: { waEvent: "order" } }) } });
+  new Function("window", "document", "localStorage", "sessionStorage", "location", "fetch", "matchMedia", TRACKING_SCRIPT)(
+    window, doc, storage(), storage(), location, fetch, () => ({ matches: true }),
+  );
+  clickOrder();
+  assert.equal(requests.length, 0);
+  allowed = true;
+  listeners.visitorConsentCollected();
+  clickOrder();
+  assert.deepEqual(requests.map(([, row]) => row.event), ["visit", "order"]);
+  assert.equal(requests[1][1].source, undefined);
+  marketing = true;
+  clickOrder();
+  assert.equal(requests[2][0], "/apps/wa-button-events");
+  assert.equal(requests[2][1].source, "newsletter");
+  assert.equal(requests[2][1].campaign, "launch");
+  assert.equal(requests[2][1].device, "mobile");
+  assert.equal(requests[2][1].visitor, requests[0][1].visitor);
+});
+
+test("analytics is opt-in and excluded from the theme editor", async () => {
+  const render = (analyticsEnabled, designMode) => engine.parseAndRender(BLOCK, {
+    app: { metafields: { whatsapp_button: { settings: {
+      value: { ...BASE_CFG, plan: "free", enabled: false, analyticsEnabled },
+    } } } },
+    request: { design_mode: designMode },
+  });
+  assert.match(await render(true, false), /whatsapp-analytics\.js/);
+  assert.doesNotMatch(await render(false, false), /whatsapp-analytics\.js/);
+  assert.doesNotMatch(await render(true, true), /whatsapp-analytics\.js/);
+});
 
 /**
  * @param {object} o

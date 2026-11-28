@@ -81,6 +81,10 @@
   endif
 -%}
 
+{%- if cfg.analyticsEnabled == true and request.design_mode == false -%}
+  <script src="{{ 'whatsapp-analytics.js' | asset_url }}" defer></script>
+{%- endif -%}
+
 {%- if show -%}
 
 {{ 'whatsapp-button.css' | asset_url | stylesheet_tag }}
@@ -97,6 +101,7 @@
   rel="noopener noreferrer"
   aria-label="{{ aria | escape }} {{ 'opens_new_tab' | t }}"
   data-wa-number="{{ number | escape }}"
+  data-wa-event="chat"
   data-wa-locale="{{ request.locale.iso_code | escape }}"
   data-wa-plan="{% if is_premium %}premium{% else %}free{% endif %}"
   {%- if is_premium %}

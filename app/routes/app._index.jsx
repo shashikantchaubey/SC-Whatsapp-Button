@@ -20,6 +20,7 @@ import { WhatsAppPreview } from "../components/WhatsAppPreview";
 import { DeviceToggle } from "../components/DeviceToggle";
 import { WhatsAppButtonVisual } from "../components/WhatsAppButtonVisual";
 import { SmartMessageField } from "../components/SmartMessageField";
+import { OrderSettings } from "../components/OrderSettings";
 import { renderExample, stripVariables } from "../lib/messages";
 
 export const loader = async ({ request }) => {
@@ -72,8 +73,11 @@ export const action = async ({ request }) => {
     getPlan(admin),
   ]);
   const next = sanitizeSettings(input, { plan, existing });
+  if (typeof input.reviewUrl === "string" && input.reviewUrl.trim() && !next.reviewUrl) {
+    return { error: "Enter a complete HTTPS URL for the review link, or leave it blank." };
+  }
 
-  if (next.enabled || next.phone) {
+  if (next.enabled || next.order.enabled || next.phone) {
     const phoneError = validatePhone(next.countryCode, next.phone);
     if (phoneError) return { error: phoneError };
   }
@@ -296,6 +300,17 @@ export default function Settings() {
       </s-section>
 
       {/* 2. Icon selection */}
+      <OrderSettings form={form} set={set} apiKey={apiKey} shop={shop} />
+
+      <s-section heading="Storefront analytics">
+        <s-stack direction="block" gap="base">
+          <s-switch label="Collect storefront analytics" checked={form.analyticsEnabled}
+            details="The live theme must have the app embed enabled. Events are collected when Shopify allows analytics."
+            onChange={(event) => set({ analyticsEnabled: event.currentTarget.checked })} />
+          <s-link href="/app/analytics">View analytics</s-link>
+        </s-stack>
+      </s-section>
+
       <s-section heading="Button style">
         <s-grid gridTemplateColumns="repeat(auto-fill, minmax(120px, 1fr))" gap="base">
           {ICON_STYLES.map((key) => {

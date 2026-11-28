@@ -1,4 +1,11 @@
 {
   "aria_label": "Chat with us on WhatsApp",
-  "opens_new_tab": "(opens in a new tab)"
+  "opens_new_tab": "(opens in a new tab)",
+  "order_product": "Product",
+  "order_variant": "Variant",
+  "order_quantity": "Quantity",
+  "order_price": "Unit price",
+  "order_product_link": "Product link",
+  "order_sku": "SKU",
+  "order_review": "Leave a review"
 }
