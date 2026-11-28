@@ -5,7 +5,8 @@
  *
  * On click it: picks the message for the visitor's language, fills
  * {product_name} {price} {product_url} {variant} {cart_total}, tidies the
- * text and opens wa.me. Fails silently: on any error the server-rendered
+ * text and opens wa.me. On product pages, if the message uses no product
+ * variables, the product name, variant, price and link are added below it. Fails silently: on any error the server-rendered
  * link (variables already stripped) keeps working.
  *
  * Product data comes from the Liquid block (#wa-product-data). If a theme does
@@ -182,12 +183,32 @@
       .catch(function () { return ""; });
   }
 
+  var PRODUCT_VARS = /\{(product_name|price|product_url|variant)\}/;
+
+  /**
+   * Product details added automatically on product pages when the merchant's
+   * message has no product variables, so shoppers always say what they're
+   * looking at. Keep in sync with productSummary() in app/lib/messages.js.
+   */
+  function productSummary(vals) {
+    if (!vals.product_name) return "";
+    var lines = [vals.product_name + (vals.variant ? " (" + vals.variant + ")" : "")];
+    if (vals.price) lines.push(vals.price);
+    if (vals.product_url) lines.push(vals.product_url);
+    return lines.join("\n");
+  }
+
   function fill(text, vals) {
-    return tidy(
+    var message = tidy(
       text.replace(/\{([a-z_]+)\}/g, function (m, name) {
         return Object.prototype.hasOwnProperty.call(vals, name) ? vals[name] : "";
       })
     );
+    if (!PRODUCT_VARS.test(text)) {
+      var summary = productSummary(vals);
+      if (summary) message = message ? message + "\n\n" + summary : summary;
+    }
+    return message;
   }
 
   function waUrl(message) {

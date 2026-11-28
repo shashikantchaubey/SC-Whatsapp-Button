@@ -28,12 +28,33 @@ export function tidy(text) {
     .trim();
 }
 
+const PRODUCT_VARS = /\{(product_name|price|product_url|variant)\}/;
+
+/** True when the message has no product variables, so details are added automatically. */
+export const autoAddsProduct = (template) => !PRODUCT_VARS.test(template);
+
+/** Same as productSummary() in the storefront script. */
+export function productSummary(vals) {
+  if (!vals.product_name) return "";
+  const lines = [vals.product_name + (vals.variant ? ` (${vals.variant})` : "")];
+  if (vals.price) lines.push(vals.price);
+  if (vals.product_url) lines.push(vals.product_url);
+  return lines.join("\n");
+}
+
 /** Fill variables with sample values, as a shopper on a product page would see. */
 export function renderExample(template) {
-  const filled = template.replace(/\{([a-z_]+)\}/g, (m, name) =>
-    VARIABLE_META[name] ? VARIABLE_META[name].sample : m,
+  const filled = tidy(
+    template.replace(/\{([a-z_]+)\}/g, (m, name) =>
+      VARIABLE_META[name] ? VARIABLE_META[name].sample : m,
+    ),
   );
-  return tidy(filled);
+  if (!autoAddsProduct(template)) return filled;
+  const samples = Object.fromEntries(
+    Object.entries(VARIABLE_META).map(([k, v]) => [k, v.sample]),
+  );
+  const summary = productSummary(samples);
+  return filled ? `${filled}\n\n${summary}` : summary;
 }
 
 /** Remove every {variable} (what the Free plan sends). */

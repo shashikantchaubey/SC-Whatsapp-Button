@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { LIMITS } from "../lib/settings";
-import { VARIABLE_META, insertAt, renderExample } from "../lib/messages";
+import { VARIABLE_META, autoAddsProduct, insertAt, renderExample } from "../lib/messages";
 
 /**
  * Message textarea with clickable variable chips above it (Premium) and an
@@ -65,11 +65,21 @@ export function SmartMessageField({
         onBlur={rememberCursor}
       />
 
-      {showExample && !locked && value.includes("{") && (
+      {showExample && !locked && (
         <s-box padding="small" background="subdued" borderRadius="base">
           <s-stack direction="block" gap="small-200">
             <s-text color="subdued">Example on a product page:</s-text>
-            <s-text>{renderExample(value) || "(empty)"}</s-text>
+            {renderExample(value)
+              .split("\n")
+              .map((line, i) => (
+                <s-text key={i}>{line || " "}</s-text>
+              ))}
+            {autoAddsProduct(value) && (
+              <s-text color="subdued">
+                Product details are added automatically. Insert variables above
+                to place them yourself.
+              </s-text>
+            )}
           </s-stack>
         </s-box>
       )}

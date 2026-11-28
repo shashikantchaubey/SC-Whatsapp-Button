@@ -124,6 +124,21 @@ test("hidden product + locale-prefixed store path still works", async () => {
   const r = await click({ hideProduct: true, path: "/fr/products/rose-lipstick" });
   assert.match(r.message, /Rose Lipstick/);
 });
+test("Premium, product page, message WITHOUT variables: product details are added", async () => {
+  const r = await click({ cfg: { message: "Hi! I have a question about your store." }, search: "?variant=111" });
+  assert.equal(
+    r.message,
+    "Hi! I have a question about your store.\n\nRose Lipstick (Pink)\n$499.00\nhttps://shop.example.com/products/rose-lipstick?variant=111",
+  );
+});
+test("Premium, hidden product + no variables: details still added from /products/<handle>.js", async () => {
+  const r = await click({ hideProduct: true, cfg: { message: "Hi!" }, search: "?variant=222" });
+  assert.equal(r.message, "Hi!\n\nRose Lipstick (Matte Red)\nRs. 549\nhttps://shop.example.com/products/rose-lipstick?variant=222");
+});
+test("home page with no variables: nothing is added", async () => {
+  const r = await click({ page: "index", cfg: { message: "Hi!" } });
+  assert.equal(r.message, "Hi!");
+});
 test("home page: variables are removed cleanly", async () => {
   const r = await click({ page: "index" });
   assert.equal(r.message, "Hi! I have a question about your store.");
