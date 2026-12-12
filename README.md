@@ -3,8 +3,8 @@
 Adds a WhatsApp chat button to a store via a **theme app embed** (no ScriptTags).
 Merchants enter a phone number, switch the embed on, and they're done.
 
-- **Free:** number, 6 icon styles, preset message, separate desktop/mobile positions, size, label, live preview.
-- **Premium ($5/month, 7-day trial, ~20% off yearly):** Smart Messages — `{product_name}`, `{price}`, `{product_url}`, `{variant}`, `{cart_total}`, a message for non-product pages, and per-language messages.
+- **Free:** number, 6 icon styles, preset message, separate desktop/mobile positions, size, label, live preview, and per-language button labels and messages.
+- **Premium ($5/month, 7-day trial, ~20% off yearly):** Smart Messages — `{product_name}`, `{price}`, `{product_url}`, `{variant}`, `{cart_total}`, and a message for non-product pages.
 
 Stack: React Router v7 (Shopify's current app template), Polaris web components, Prisma + Neon Postgres, Admin GraphQL.
 

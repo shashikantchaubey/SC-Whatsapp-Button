@@ -111,7 +111,7 @@ export default function Settings() {
   const [faqSaved, setFaqSaved] = useState(false);
   useEffect(() => { if (step === 3) setFaqVisited(true); }, [step]);
   const [phoneTouched, setPhoneTouched] = useState(false);
-  // Premium: one extra message/label per non-primary published language.
+  // One extra message and label per non-primary published language.
   const otherLocales = locales.filter((l) => !l.primary);
   const [lang, setLang] = useState(otherLocales[0]?.locale ?? "");
   const locked = initial.plan !== "premium"; // server-verified plan
@@ -406,7 +406,7 @@ export default function Settings() {
                 <s-banner tone="info" heading="Upgrade to unlock Smart Messages">
                   <s-paragraph>
                     Insert the product name, price, variant, link or cart total into
-                    the message, and reply in each shopper&apos;s language.
+                    the message.
                   </s-paragraph>
                   {upgradeUrl && (
                     <s-button slot="secondary-actions" href={upgradeUrl} target="_top">
@@ -425,57 +425,52 @@ export default function Settings() {
                 value={form.fallbackMessage}
                 onInput={(e) => set({ fallbackMessage: e.currentTarget.value })}
               />
-
-              {/* Hidden entirely for single-language stores */}
-              {otherLocales.length > 0 && (
-                <s-stack direction="block" gap="base">
-                  <s-divider />
-                  <s-stack direction="inline" gap="small-200" alignItems="center">
-                    {locked && <s-icon type="lock" />}
-                    <s-heading>Languages</s-heading>
-                  </s-stack>
-                  <s-paragraph>
-                    Your main message is used for{" "}
-                    {locales.find((l) => l.primary)?.name ?? "your main language"}.
-                    Shoppers browsing in another language get that language&apos;s
-                    message, or the main one if it&apos;s empty.
-                  </s-paragraph>
-                  <s-select
-                    label="Language"
-                    value={lang}
-                    disabled={locked}
-                    onChange={(e) => setLang(e.currentTarget.value)}
-                  >
-                    {otherLocales.map((l) => (
-                      <s-option key={l.locale} value={l.locale}>
-                        {l.name}
-                        {form.translations[l.locale]?.message ? " ✓" : ""}
-                      </s-option>
-                    ))}
-                  </s-select>
-                  {lang && (
-                    <s-stack direction="block" gap="base" key={lang}>
-                      <SmartMessageField
-                        label="Message in this language"
-                        value={form.translations[lang]?.message ?? ""}
-                        onChange={(message) => setTranslation(lang, { message })}
-                        locked={locked}
-                        placeholder={form.message}
-                      />
-                      <s-text-field
-                        label="Button text in this language (optional)"
-                        disabled={locked}
-                        maxLength={LIMITS.label}
-                        placeholder={form.label}
-                        value={form.translations[lang]?.label ?? ""}
-                        onInput={(e) => setTranslation(lang, { label: e.currentTarget.value })}
-                      />
-                    </s-stack>
-                  )}
-                </s-stack>
-              )}
             </s-stack>
           </s-section>
+
+          {/* Hidden entirely for single-language stores */}
+          {otherLocales.length > 0 && (
+            <s-section heading="Storefront languages">
+              <s-stack direction="block" gap="base">
+                <s-paragraph>
+                  Your main message is used for{" "}
+                  {locales.find((l) => l.primary)?.name ?? "your main language"}.
+                  Shoppers browsing in another language see its button text and message.
+                  Empty fields use the main button text or message.
+                </s-paragraph>
+                <s-select
+                  label="Language"
+                  value={lang}
+                  onChange={(e) => setLang(e.currentTarget.value)}
+                >
+                  {otherLocales.map((l) => (
+                    <s-option key={l.locale} value={l.locale}>
+                      {l.name}
+                      {form.translations[l.locale]?.message ? " ✓" : ""}
+                    </s-option>
+                  ))}
+                </s-select>
+                {lang && (
+                  <s-stack direction="block" gap="base" key={lang}>
+                    <SmartMessageField
+                      label="Message in this language"
+                      value={form.translations[lang]?.message ?? ""}
+                      onChange={(message) => setTranslation(lang, { message })}
+                      locked={locked}
+                      placeholder={form.message}
+                    />
+                    <s-text-field
+                      label="Button text in this language (optional)"
+                      maxLength={LIMITS.label}
+                      placeholder={form.label}
+                      value={form.translations[lang]?.label ?? ""}
+                      onInput={(e) => setTranslation(lang, { label: e.currentTarget.value })}
+                    />
+                  </s-stack>
+                )}
+              </s-stack>
+            </s-section>
+          )}
         </details>
       </div>
 
