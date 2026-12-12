@@ -94,7 +94,7 @@ const POSITION_LABELS = {
   "bottom-left": "Bottom left",
 };
 
-const STEPS = ["WhatsApp number", "Product orders", "FAQs", "Chat on WhatsApp", "Analytics"];
+const STEPS = ["WhatsApp number", "Chat on WhatsApp", "Product orders", "FAQs", "Analytics"];
 
 export default function Settings() {
   const { settings: initial, shop, apiKey, locales, embedEnabled, upgradeUrl } =
@@ -109,7 +109,7 @@ export default function Settings() {
   const [step, setStep] = useState(0);
   const [faqVisited, setFaqVisited] = useState(false);
   const [faqSaved, setFaqSaved] = useState(false);
-  useEffect(() => { if (step === 2) setFaqVisited(true); }, [step]);
+  useEffect(() => { if (step === 3) setFaqVisited(true); }, [step]);
   const [phoneTouched, setPhoneTouched] = useState(false);
   // Premium: one extra message/label per non-primary published language.
   const otherLocales = locales.filter((l) => !l.primary);
@@ -184,8 +184,8 @@ export default function Settings() {
   // ---- Onboarding (uses SAVED data, not unsaved edits) ----
   const numberDone = !validatePhone(saved.countryCode, saved.phone);
   const embedDone = embedEnabled === true;
-  const complete = [numberDone, saved.order.enabled && numberDone, faqSaved,
-    saved.enabled && numberDone && embedDone, saved.analyticsEnabled && embedDone];
+  const complete = [numberDone, saved.enabled && numberDone && embedDone,
+    saved.order.enabled && numberDone, faqSaved, saved.analyticsEnabled && embedDone];
 
   const embedUrl = `https://${shop}/admin/themes/current/editor?context=apps&activateAppId=${apiKey}/whatsapp-button`;
 
@@ -207,7 +207,7 @@ export default function Settings() {
       <nav className="wa-step-nav" aria-label="Settings steps">
         {STEPS.map((label, index) => (
           <button key={label} type="button" aria-current={step === index ? "step" : undefined}
-            aria-label={complete[index] ? `${label}, ${index === 1 ? "settings saved" : "complete"}` : label}
+            aria-label={complete[index] ? `${label}, ${index === 2 ? "settings saved" : "complete"}` : label}
             onClick={() => setStep(index)}>
             <span aria-hidden="true" className={complete[index] ? "wa-step-done" : ""}>
               {complete[index] ? "✓" : index + 1}
@@ -262,15 +262,6 @@ export default function Settings() {
       </div>
 
       <div className="wa-step-content" hidden={step !== 1}>
-        {complete[1] && <s-banner tone="success">Order settings saved. Add the app block to your product template to show the button.</s-banner>}
-        <OrderSettings form={form} set={set} apiKey={apiKey} shop={shop} />
-      </div>
-
-      {faqVisited && <div className="wa-step-content" hidden={step !== 2}>
-        <EmbeddedFaqSettings onStatus={setFaqSaved} />
-      </div>}
-
-      <div className="wa-step-content" hidden={step !== 3}>
         <s-section heading="Publish your chat button">
           <s-stack direction="block" gap="small">
             <s-text>{numberDone ? "✓ WhatsApp number saved" : "Save your WhatsApp number below"}</s-text>
@@ -488,6 +479,15 @@ export default function Settings() {
         </details>
       </div>
 
+      <div className="wa-step-content" hidden={step !== 2}>
+        {complete[2] && <s-banner tone="success">Order settings saved. Add the app block to your product template to show the button.</s-banner>}
+        <OrderSettings form={form} set={set} apiKey={apiKey} shop={shop} />
+      </div>
+
+      {faqVisited && <div className="wa-step-content" hidden={step !== 3}>
+        <EmbeddedFaqSettings onStatus={setFaqSaved} />
+      </div>}
+
       <div className="wa-step-content" hidden={step !== 4}>
         <s-section heading="Storefront analytics">
           <s-stack direction="block" gap="base">
@@ -506,14 +506,14 @@ export default function Settings() {
       </div>
 
       {/* 7. Live preview (aside: right on wide screens, below on small) */}
-      {step === 3 && (
+      {step === 1 && (
         <s-section slot="aside" heading="Live preview">
           <WhatsAppPreview settings={form} device={device} onDeviceChange={setDevice} />
         </s-section>
       )}
 
       {/* Plan: Shopify hosts the plan page; this is the way to upgrade, downgrade or cancel */}
-      {step === 3 && <s-section slot="aside" heading="Your plan">
+      {step === 1 && <s-section slot="aside" heading="Your plan">
         <s-stack direction="block" gap="base">
           <s-text>
             {locked

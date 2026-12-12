@@ -36,7 +36,7 @@ npm run dev              # shopify app dev
 
 1. Choose your dev store and approve the install (scopes: `read_themes`, `read_locales`).
 2. Open the app. Pick a country, type a number, **Save**.
-3. Click **Enable in theme editor** (setup step 2), keep the *WhatsApp Chat Button* toggle on, and **Save** in the theme editor.
+3. In **Chat on WhatsApp** (step 2), click **Open app embeds**, turn on the *WhatsApp Chat Button* embed, and click **Save** in the theme editor.
 4. Return to the app (the checklist updates when you switch back to the tab) and click **View my store**.
 
 ### Two things deploy separately
@@ -83,7 +83,7 @@ The app has no plans page of its own: the **Plans** menu item and the Upgrade bu
 
 1. Save your WhatsApp number and enable the **WhatsApp Chat Button** app
    embed in the live theme.
-2. Open **FAQs** in Step 3, add your store’s questions and answers, and save.
+2. Open **FAQs** in step 4, add your store’s questions and answers, and save.
    The toggle starts on for new FAQ settings. With FAQs enabled, the floating
    WhatsApp button opens a support menu. With FAQs off, it opens WhatsApp directly.
 3. Enable storefront analytics separately to receive FAQ activity. Use the

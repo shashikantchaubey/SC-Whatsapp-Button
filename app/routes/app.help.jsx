@@ -13,7 +13,7 @@ export const loader = async ({ request }) => {
 const FAQ = [
   [
     "The button isn't showing on my store",
-    "Open the Settings page and check that setup step 2 is done. If not, click \"Enable in theme editor\", make sure the WhatsApp Chat Button toggle is on, and press Save in the theme editor. Also check that \"Show the WhatsApp button\" and your number are saved here.",
+    "In Settings, open Chat on WhatsApp (step 2). If the app embed is off, click \"Open app embeds\", turn on WhatsApp Chat Button, and save in the theme editor. Make sure your WhatsApp number is saved and \"Show the floating WhatsApp chat button\" is on.",
   ],
   [
     "Which number format do I use?",
